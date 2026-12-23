@@ -33,12 +33,24 @@ export struct GlassHeader {
       .width('100%')
       .alignItems(HorizontalAlign.Start)
       // 1.1.6: compact header (about half the old height), still under the status bar
-      .padding({ left: this.hPad, right: this.hPad, top: this.store.safeTop + 4, bottom: 5 })
-
-      Divider().color(this.store.palette().outlineVariant)
+      .padding({ left: this.hPad, right: this.hPad, top: this.store.safeTop + 4, bottom: 9 })
     }
     .width('100%')
     .attributeModifier(this.store.glass('top'))
+    // 1.5.13: title card follows the theme like the cards below it — same 18vp
+    // radius (bottom corners; top stays under the status bar), themed outline
+    // instead of the old straight divider + square white block.
+    .borderRadius({ bottomLeft: 18, bottomRight: 18 })
+    .border({
+      width: { left: 1, right: 1, bottom: 1 },
+      color: this.store.palette().outlineVariant
+    })
+    .clip(true)
+    .shadow({
+      radius: 12,
+      color: this.store.palette().dark ? '#33000000' : '#14000000',
+      offsetY: 2
+    })
     .onAreaChange((o: Area, n: Area) => {
       const h = Math.round(Number(n.height));
       if (h > 0) {

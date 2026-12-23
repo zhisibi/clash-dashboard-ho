@@ -99,9 +99,9 @@ struct Index {
   bottomPad(i: number): number {
     if (this.wide()) {
       // No bottom bar in wide layout; only the failure banner floats over the content bottom
-      return this.navBottom() + 16 + (this.store.connState === 'failed' && i !== 5 ? 52 : 0);
+      return this.navBottom() + 16 + (this.store.connState === 'failed' && i !== 5 && i !== 0 ? 52 : 0);
     }
-    return this.navBottom() + BAR_H + 16 + (this.store.connState === 'failed' && i !== 5 ? 52 : 0);
+    return this.navBottom() + BAR_H + 16 + (this.store.connState === 'failed' && i !== 5 && i !== 0 ? 52 : 0);
   }
 
   /** 1.5.11: hardware keyboard shortcuts (Ctrl+1..6 tabs, Ctrl+Tab cycle, Ctrl+F search, Esc back) */
@@ -689,7 +689,9 @@ struct Index {
   failBanner() {
     Row() {
       SymbolGlyph($r('sys.symbol.exclamationmark')).fontSize(18).fontColor([this.store.palette().bad])
-      Text(t('backend_failed_banner', this.store.connError))
+      Text(this.store.connRetryInSec > 0 ?
+        t('conn_banner_failed') + ' · ' + t('conn_auto_retry_in', this.store.connRetryInSec) :
+        t('conn_banner_failed'))
         .fontSize(13)
         .fontColor(this.store.palette().bad)
         .maxLines(1)
@@ -700,9 +702,17 @@ struct Index {
         .fontSize(14)
         .maxLines(1)
         .fontColor(this.store.palette().text)
-        .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+        .padding({ left: 10, right: 6, top: 4, bottom: 4 })
         .onClick(() => {
           this.store.retry();
+        })
+      Text(t('conn_switch_backend'))
+        .fontSize(14)
+        .maxLines(1)
+        .fontColor(this.store.palette().accent)
+        .padding({ left: 6, right: 10, top: 4, bottom: 4 })
+        .onClick(() => {
+          this.store.openBackendSettings();
         })
     }
     .width('100%')
@@ -715,9 +725,7 @@ struct Index {
     .hitTestBehavior(HitTestMode.BLOCK_HIERARCHY)
     .transition(Motion.pop())
     .onClick(() => {
-      this.store.tab = 5;
-      this.store.settingsPage = 'backend';
-      this.store.expandNav();
+      this.store.openBackendSettings();
     })
   }
 
@@ -853,7 +861,7 @@ struct Index {
           if (this.review.showCard) {
             ReviewCard()
           }
-          if (this.store.connState === 'failed' && this.store.tab !== 5) {
+          if (this.store.connState === 'failed' && this.store.tab !== 5 && this.store.tab !== 0) {
             this.failBanner()
           }
           if (!this.wide()) {

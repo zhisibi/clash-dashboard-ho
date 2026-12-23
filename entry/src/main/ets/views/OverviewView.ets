@@ -2,7 +2,7 @@ import { Store } from '../common/Store';
 import { Palette } from '../common/Theme';
 import { ProxyItem, Traffic } from '../common/Models';
 import { fmtBytes, fmtSpeed, modeName } from '../common/Format';
-import { HeaderStatus, Legend, LineChart, RoundIconButton, SegTabs } from '../components/Widgets';
+import { ConnStateCard, HeaderStatus, Legend, LineChart, RoundIconButton, SegTabs } from '../components/Widgets';
 import { PullRefresh } from '../components/PullRefresh';
 import { MimiSshCard } from '../components/MimiSshCard';
 import { MimiSshPromo } from '../common/MimiSshPromo';
@@ -148,6 +148,8 @@ export struct OverviewView {
             if (!this.promo.dismissed) {
               MimiSshCard({ dismissible: true })
             }
+            // 1.5.13: not-connected card (renders nothing while connected)
+            ConnStateCard({ pal: this.store.palette() })
             // quick mode switch
             Row() {
               Text(t('proxy_mode')).fontSize(16).fontColor(this.store.palette().text).layoutWeight(1)

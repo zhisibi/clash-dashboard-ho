@@ -7,6 +7,7 @@ import {
   asObj, asNum, hostHasBadChars, jArr, jBool, jHas, jNum, jObj, jStr, parseJsonObj, parseProxy, pathHasBadChars
 } from './Models';
 import { t } from './I18n';
+import { classifyConnError, connReasonKey } from './ConnErrorLogic';
 
 /** HTTP status error (4xx/5xx) */
 export class ApiError extends Error {
@@ -54,35 +55,64 @@ function toMethod(m: string): http.RequestMethod {
   }
 }
 
-/** Turns a low-level error into a short, localized message */
+/** Classified connection failure: kind for plain-language UI, detail = raw text for expandable detail */
+export class ConnErrInfo {
+  kind: string = 'unknown';
+  detail: string = '';
+}
+
+/** 1.5.13: classify any connect-time error; raw English stays in detail only */
+export function connErrInfo(e: Object): ConnErrInfo {
+  const info = new ConnErrInfo();
+  if (e instanceof ApiError) {
+    const ae = e as ApiError;
+    info.kind = classifyConnError(0, ae.code, ae.message);
+    info.detail = (ae.code > 0 ? 'HTTP ' + ae.code + ' ' : '') + ae.message;
+    return info;
+  }
+  if (e instanceof NetError) {
+    const ne = e as NetError;
+    info.kind = classifyConnError(ne.code, 0, ne.message);
+    info.detail = (ne.code > 0 ? '[' + ne.code + '] ' : '') + ne.message;
+    return info;
+  }
+  if (e instanceof Error) {
+    const er = e as Error;
+    info.kind = classifyConnError(0, 0, er.message);
+    info.detail = er.message.length > 0 ? er.message : er.name;
+    return info;
+  }
+  info.detail = String(e);
+  return info;
+}
+
+/** Turns a low-level error into a short, localized message (never raw network English) */
 export function errMsg(e: Object): string {
   if (e instanceof ApiError) {
     const ae = e as ApiError;
     if (ae.code === 401) {
       return t('err_401');
     }
-    return ae.message.length > 0 ? ae.message : 'HTTP ' + ae.code;
+    if (ae.code > 0) {
+      // Server-side HTTP error: the backend's own message is the useful part
+      return ae.message.length > 0 ? ae.message : 'HTTP ' + ae.code;
+    }
+    return t(connReasonKey(classifyConnError(0, 0, ae.message)));
   }
   if (e instanceof NetError) {
     const ne = e as NetError;
-    // NetworkKit http error codes: 2300007 connect failed, 2300028 timeout, 2300006 can't resolve host
-    // Remote Communication Kit uses the matching codes 10079000xx
-    if (ne.code === 2300007 || ne.code === 1007900007) {
-      return t('err_connect');
+    const kind = classifyConnError(ne.code, 0, ne.message);
+    if (kind === 'unknown') {
+      return ne.code > 0 ? t('err_net_code', ne.code) : t('err_net');
     }
-    if (ne.code === 2300028 || ne.code === 1007900028) {
-      return t('err_timeout');
-    }
-    if (ne.code === 2300006 || ne.code === 1007900006) {
-      return t('err_dns');
-    }
-    if (ne.code === 2300997 || ne.code === 1007900201) {
-      return t('err_cleartext');
-    }
-    return ne.message.length > 0 ? ne.message : t('err_net_code', ne.code);
+    return t(connReasonKey(kind));
   }
   if (e instanceof Error) {
     const er = e as Error;
+    const kind = classifyConnError(0, 0, er.message);
+    if (kind !== 'unknown') {
+      return t(connReasonKey(kind));
+    }
     return er.message.length > 0 ? er.message : er.name;
   }
   return String(e);

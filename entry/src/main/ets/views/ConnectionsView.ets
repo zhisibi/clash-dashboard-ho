@@ -3,7 +3,7 @@ import { PullRefresh } from '../components/PullRefresh';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
 import { ConnItem, connAgeMillis } from '../common/Models';
 import { fmtBytes, fmtClock, fmtDuration, fmtSpeed, safeRegex, textMatch } from '../common/Format';
-import { DropdownChip, EmptyCard, RoundIconButton, SearchBox, SegTabs, SheetHeaderButton, Tag } from '../components/Widgets';
+import { ConnStateCard, DropdownChip, EmptyCard, RoundIconButton, SearchBox, SegTabs, SheetHeaderButton, Tag } from '../components/Widgets';
 import { isEn, t } from '../common/I18n';
 
 const SORT_KEYS: string[] = ['host', 'start', 'download', 'upload', 'downloadSpeed', 'uploadSpeed', 'rule', 'chains',
@@ -363,7 +363,11 @@ export struct ConnectionsView {
           // 1.2.2: empty state sits in a full-size Scroll so it still bounces (and pulls to refresh)
           Scroll() {
             Column() {
-              EmptyCard({ pal: this.store.palette() })
+              if (this.store.connState !== 'connected') {
+                ConnStateCard({ pal: this.store.palette() })
+              } else {
+                EmptyCard({ pal: this.store.palette() })
+              }
             }
             .width('100%')
             .padding({ left: 14, right: 14, top: this.headerH + 6 })

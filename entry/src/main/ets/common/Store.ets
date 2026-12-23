@@ -2,7 +2,8 @@ import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { fileUri } from '@kit.CoreFileKit';
-import { ApiError, CoreApi, VersionInfo, WsStream, errMsg } from './CoreApi';
+import { ApiError, CoreApi, VersionInfo, WsStream, connErrInfo, errMsg } from './CoreApi';
+import { connReasonKey } from './ConnErrorLogic';
 import { HonkCoreApi } from './HonkCoreApi';
 import {
   Backend, ConnItem, CoreConfig, JObj, LogEntry, ProxyItem, ProxyProvider, RuleItem, RuleProvider, Traffic,
@@ -96,6 +97,12 @@ export class Store {
   @Trace active: Backend | null = null;
   @Trace connState: string = 'idle'; // idle | connecting | connected | failed
   @Trace connError: string = '';
+  /** 1.5.13: classified failure kind (ConnErrorLogic) + raw detail for the expandable detail */
+  @Trace connErrorKind: string = '';
+  @Trace connErrorDetail: string = '';
+  /** 1.5.13: seconds until the next automatic retry while failed (0 = none scheduled) */
+  @Trace connRetryInSec: number = 0;
+  private connRetryTimer: number = -1;
   @Trace version: string = '';
   @Trace isMeta: boolean = false;
   @Trace config: CoreConfig = new CoreConfig();
@@ -826,6 +833,7 @@ export class Store {
   }
 
   disconnect(): void {
+    this.cancelConnRetry();
     this.stopStreams();
     this.api = null;
     this.active = null;
@@ -839,6 +847,7 @@ export class Store {
   }
 
   connect(b: Backend): void {
+    this.cancelConnRetry();
     this.stopStreams();
     this.active = b;
     this.prefs?.put('active_backend', b.id);
@@ -853,6 +862,8 @@ export class Store {
     this.api = a;
     this.connState = 'connecting';
     this.connError = '';
+    this.connErrorKind = '';
+    this.connErrorDetail = '';
     this.unsupported = new Map<string, number>();
     this.rulesDisableSupported = true;
     this.proxies = new Map<string, ProxyItem>();
@@ -889,7 +900,11 @@ export class Store {
         return;
       }
       this.connState = 'failed';
-      this.connError = errMsg(e);
+      const info = connErrInfo(e);
+      this.connErrorKind = info.kind;
+      this.connErrorDetail = info.detail;
+      this.connError = t(connReasonKey(info.kind));
+      this.scheduleConnRetry(b);
     });
   }
 
@@ -905,6 +920,45 @@ export class Store {
     if (a !== null) {
       this.connect(a);
     }
+  }
+
+  /** 1.5.13: while failed, retry automatically every 15 s (foreground only; the UI shows the countdown) */
+  private scheduleConnRetry(b: Backend): void {
+    this.cancelConnRetry();
+    this.connRetryInSec = 15;
+    const tick = () => {
+      if (this.connState !== 'failed' || this.active !== b) {
+        this.connRetryTimer = -1;
+        this.connRetryInSec = 0;
+        return;
+      }
+      if (this.foreground) {
+        this.connRetryInSec -= 1;
+      }
+      if (this.connRetryInSec <= 0) {
+        this.connRetryTimer = -1;
+        this.connRetryInSec = 0;
+        this.connect(b);
+        return;
+      }
+      this.connRetryTimer = setTimeout(tick, 1000);
+    };
+    this.connRetryTimer = setTimeout(tick, 1000);
+  }
+
+  private cancelConnRetry(): void {
+    if (this.connRetryTimer >= 0) {
+      clearTimeout(this.connRetryTimer);
+      this.connRetryTimer = -1;
+    }
+    this.connRetryInSec = 0;
+  }
+
+  /** 1.5.13: jump to Settings > Backend list (switch / edit entry from the failure card) */
+  openBackendSettings(): void {
+    this.tab = 5;
+    this.settingsPage = 'backend';
+    this.expandNav();
   }
 
   /** 1.5.0: true while the active backend is a honk backend */

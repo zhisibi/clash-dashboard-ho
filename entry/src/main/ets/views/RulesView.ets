@@ -3,7 +3,7 @@ import { PullRefresh } from '../components/PullRefresh';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
 import { RuleItem, RuleProvider, parseIsoMillis } from '../common/Models';
 import { fmtAgo, safeRegex, textMatch } from '../common/Format';
-import { EmptyCard, ProxyIcon, RoundIconButton, SearchBox, SegTabs, Tag, latencyColor } from '../components/Widgets';
+import { ConnStateCard, EmptyCard, ProxyIcon, RoundIconButton, SearchBox, SegTabs, Tag, latencyColor } from '../components/Widgets';
 import { t } from '../common/I18n';
 
 @ComponentV2
@@ -102,7 +102,11 @@ export struct RulesView {
             // 1.2.2: empty state sits in a full-size Scroll so it still bounces (and pulls to refresh)
             Scroll() {
               Column() {
-                EmptyCard({ pal: this.store.palette() })
+                if (this.store.connState !== 'connected') {
+                  ConnStateCard({ pal: this.store.palette() })
+                } else {
+                  EmptyCard({ pal: this.store.palette() })
+                }
               }
               .width('100%')
               .padding({ left: 14, right: 14, top: this.headerH + 14 })
@@ -196,7 +200,11 @@ export struct RulesView {
             // 1.2.2: empty state sits in a full-size Scroll so it still bounces (and pulls to refresh)
             Scroll() {
               Column() {
-                EmptyCard({ pal: this.store.palette() })
+                if (this.store.connState !== 'connected') {
+                  ConnStateCard({ pal: this.store.palette() })
+                } else {
+                  EmptyCard({ pal: this.store.palette() })
+                }
               }
               .width('100%')
               .padding({ left: 14, right: 14, top: this.headerH + 14 })

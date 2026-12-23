@@ -183,8 +183,10 @@ export class GlassModifier implements AttributeModifier<CommonAttribute> {
     let bg = c.card;
     const chrome = this.kind === 'bar' || this.kind === 'top';
     if (chrome) {
-      // Header / floating bar: content scrolls underneath. With glass on use strong blur + enough tint; with it off use a near-opaque color
-      const base = c.dark ? '#1C1F24' : '#FFFFFF';
+      // Header / floating bar: content scrolls underneath. With glass on use strong blur + enough tint; with it off use a near-opaque color.
+      // 1.5.13: base follows the accent-tinted card color (was hard-coded pure white, which
+      // stood out as a white block against themed/pink cards); withAlpha keeps only its RGB.
+      const base = c.card;
       if (c.glassOn) {
         const minA = this.kind === 'bar' ? (c.dark ? 0.62 : 0.66) : (c.dark ? 0.55 : 0.58);
         bg = withAlpha(base, Math.max(minA, Math.min(0.9, cardAlphaOf(c.card) * 0.9)));

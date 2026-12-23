@@ -3,6 +3,7 @@ import { Store } from '../common/Store';
 import { Palette } from '../common/Theme';
 import { Motion } from '../common/Motion';
 import { t } from '../common/I18n';
+import { connReasonKey } from '../common/ConnErrorLogic';
 
 export function rgba(hex: string, alpha: number): string {
   let h = hex.startsWith('#') ? hex.substring(1) : hex;
@@ -328,6 +329,112 @@ export struct EmptyCard {
     .attributeModifier(Store.get().glass('card'))
     // 1.3.0: empty / state cards rise in with the global motion
     .transition(Motion.rise())
+  }
+}
+
+/**
+ * 1.5.13: shared not-connected card (overview + empty states of other pages).
+ * Plain-language reason, auto-retry countdown, retry / switch-backend actions,
+ * raw error only inside the expandable detail. Renders nothing while connected.
+ */
+@ComponentV2
+export struct ConnStateCard {
+  @Param pal: Palette = new Palette();
+  @Local showDetail: boolean = false;
+
+  build() {
+    if (Store.get().connState === 'connecting') {
+      Row({ space: 10 }) {
+        LoadingProgress().width(18).height(18).color(this.pal.warn)
+        Text(t('conn_connecting')).fontSize(15).fontColor(this.pal.text)
+      }
+      .width('100%')
+      .padding(16)
+      .borderRadius(18)
+      .backgroundColor(rgba(this.pal.warn, 0.10))
+      .border({ width: 1, color: rgba(this.pal.warn, 0.45) })
+      .transition(Motion.rise())
+    } else if (Store.get().connState === 'failed') {
+      Column() {
+        Row({ space: 8 }) {
+          SymbolGlyph($r('sys.symbol.exclamationmark')).fontSize(18).fontColor([this.pal.bad])
+          Text(t('conn_failed_title')).fontSize(16).fontWeight(FontWeight.Medium).fontColor(this.pal.text)
+        }
+        .width('100%')
+        Text(t(connReasonKey(Store.get().connErrorKind)))
+          .fontSize(14).lineHeight(20).fontColor(this.pal.subtle)
+          .width('100%').margin({ top: 6 })
+        if (Store.get().connRetryInSec > 0) {
+          Text(t('conn_auto_retry_in', Store.get().connRetryInSec))
+            .fontSize(13).fontColor(this.pal.warn)
+            .width('100%').margin({ top: 6 })
+        }
+        Row({ space: 10 }) {
+          Button(t('conn_retry_now'), { type: ButtonType.Capsule })
+            .fontSize(14).height(36)
+            .fontColor(this.pal.onPrimary)
+            .backgroundColor(this.pal.primary)
+            .onClick(() => {
+              Store.get().retry();
+            })
+          Button(t('conn_switch_backend'), { type: ButtonType.Capsule })
+            .fontSize(14).height(36)
+            .fontColor(this.pal.text)
+            .backgroundColor(this.pal.chip)
+            .onClick(() => {
+              Store.get().openBackendSettings();
+            })
+          if (Store.get().connErrorDetail.length > 0) {
+            Text(this.showDetail ? t('conn_detail_hide') : t('conn_detail_show'))
+              .fontSize(13).fontColor(this.pal.accent)
+              .padding({ left: 6, right: 6, top: 8, bottom: 8 })
+              .onClick(() => {
+                this.showDetail = !this.showDetail;
+              })
+          }
+        }
+        .width('100%')
+        .margin({ top: 12 })
+        if (this.showDetail && Store.get().connErrorDetail.length > 0) {
+          Text(Store.get().connErrorDetail)
+            .fontSize(12).lineHeight(17).fontColor(this.pal.subtle)
+            .copyOption(CopyOptions.LocalDevice)
+            .width('100%').margin({ top: 10 })
+            .padding(10)
+            .borderRadius(10)
+            .backgroundColor(this.pal.chip)
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(16)
+      .borderRadius(18)
+      .backgroundColor(rgba(this.pal.bad, 0.08))
+      .border({ width: 1, color: rgba(this.pal.bad, 0.40) })
+      .transition(Motion.rise())
+    } else if (Store.get().connState !== 'connected') {
+      Column() {
+        Text(t('not_connected_yet')).fontSize(16).fontWeight(FontWeight.Medium).fontColor(this.pal.text)
+        Text(t('conn_no_backend_hint'))
+          .fontSize(14).lineHeight(20).fontColor(this.pal.subtle)
+          .width('100%').margin({ top: 6 })
+        Button(t('add_backend'), { type: ButtonType.Capsule })
+          .fontSize(14).height(36)
+          .fontColor(this.pal.onPrimary)
+          .backgroundColor(this.pal.primary)
+          .margin({ top: 12 })
+          .onClick(() => {
+            Store.get().openBackendSettings();
+          })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(16)
+      .borderRadius(18)
+      .backgroundColor(rgba(this.pal.warn, 0.10))
+      .border({ width: 1, color: rgba(this.pal.warn, 0.45) })
+      .transition(Motion.rise())
+    }
   }
 }
 

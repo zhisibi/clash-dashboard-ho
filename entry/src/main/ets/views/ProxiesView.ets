@@ -3,7 +3,7 @@ import { PullRefresh } from '../components/PullRefresh';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
 import { ProxyItem, ProxyProvider, parseIsoMillis } from '../common/Models';
 import { fmtAgo, fmtBytes, fmtDate, safeRegex, textMatch } from '../common/Format';
-import { LatencyBadge, ProxyIcon, RoundIconButton, SearchBox, SheetHeaderButton, SegTabs, Tag, EmptyCard } from '../components/Widgets';
+import { ConnStateCard, LatencyBadge, ProxyIcon, RoundIconButton, SearchBox, SheetHeaderButton, SegTabs, Tag, EmptyCard } from '../components/Widgets';
 import { t } from '../common/I18n';
 
 /** Grid columns for the cards-per-row setting (1/2/3), shared by the group grid and the node grid */
@@ -613,7 +613,11 @@ export struct ProxiesView {
             // 1.2.2: empty state sits in a full-size Scroll so it still bounces (and pulls to refresh)
             Scroll() {
               Column() {
-                EmptyCard({ pal: this.store.palette(), text: this.store.proxiesLoading ? t('loading') : t('no_data') })
+                if (this.store.connState !== 'connected') {
+                  ConnStateCard({ pal: this.store.palette() })
+                } else {
+                  EmptyCard({ pal: this.store.palette(), text: this.store.proxiesLoading ? t('loading') : t('no_data') })
+                }
               }
               .width('100%')
               .padding({ left: 16, right: 16, top: this.headerH + 16 })

@@ -5,7 +5,7 @@ import { LogEntry } from '../common/Models';
 import { fmtClock, fmtStamp, pad2, safeRegex, textMatch } from '../common/Format';
 import { FileUtil } from '../common/FileUtil';
 import { Palette } from '../common/Theme';
-import { DropdownChip, EmptyCard, RoundIconButton, SearchBox } from '../components/Widgets';
+import { ConnStateCard, DropdownChip, EmptyCard, RoundIconButton, SearchBox } from '../components/Widgets';
 import { t } from '../common/I18n';
 
 const LEVELS: string[] = ['debug', 'info', 'warning', 'error', 'silent'];
@@ -74,7 +74,11 @@ export struct LogsView {
           // 1.2.2: empty state sits in a full-size Scroll so it still bounces (and pulls to refresh)
           Scroll() {
             Column() {
-              EmptyCard({ pal: this.store.palette(), text: this.store.logLevel === 'silent' ? t('log_silent') : t('log_waiting') })
+              if (this.store.connState !== 'connected') {
+                ConnStateCard({ pal: this.store.palette() })
+              } else {
+                EmptyCard({ pal: this.store.palette(), text: this.store.logLevel === 'silent' ? t('log_silent') : t('log_waiting') })
+              }
             }
             .width('100%')
             .padding({ left: 14, right: 14, top: this.headerH + 14 })

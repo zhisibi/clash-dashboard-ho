@@ -2,7 +2,7 @@ import { Store } from '../common/Store';
 import { JObj, asNum, jArr, jBool, jGet, jNum, jObj, jStr } from '../common/Models';
 import { fmtClock, fmtMsInt } from '../common/Format';
 import { parseIsoMillis } from '../common/Models';
-import { HeaderStatus, SegTabs } from '../components/Widgets';
+import { ConnStateCard, HeaderStatus, SegTabs } from '../components/Widgets';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
 import { HonkCoreApi } from '../common/HonkCoreApi';
 import { errMsg } from '../common/CoreApi';
@@ -1012,7 +1012,9 @@ export struct HonkPolicyView {
               this.tab = i;
             }
           })
-          if (this.loadError !== '') {
+          // 1.5.13: not-connected card (renders nothing while connected)
+          ConnStateCard({ pal: this.store.palette() })
+          if (this.loadError !== '' && this.store.connState === 'connected') {
             Text(this.loadError).fontSize(13).fontColor(this.store.palette().bad)
           }
           if (this.tab === 0) {

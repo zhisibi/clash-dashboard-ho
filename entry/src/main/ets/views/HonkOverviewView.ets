@@ -2,7 +2,7 @@ import { Store } from '../common/Store';
 import { Palette } from '../common/Theme';
 import { JObj, Traffic, asNum, asStr, jArr, jGet, jNum, jObj, jStr, parseIsoMillis } from '../common/Models';
 import { fmtBytes, fmtClock, fmtDuration, fmtMsInt, fmtSpeed } from '../common/Format';
-import { HeaderStatus, Legend, LineChart, SegTabs } from '../components/Widgets';
+import { ConnStateCard, HeaderStatus, Legend, LineChart, SegTabs } from '../components/Widgets';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
 import { MimiSshCard } from '../components/MimiSshCard';
 import { MimiSshPromo } from '../common/MimiSshPromo';
@@ -1187,17 +1187,8 @@ export struct HonkOverviewView {
             MimiSshCard({ dismissible: true })
           }
           if (this.store.connState !== 'connected') {
-            Column() {
-              Text(t('not_connected')).fontSize(15).fontColor(this.store.palette().subtle)
-              if (this.store.connError.length > 0) {
-                Text(this.store.connError).fontSize(13).fontColor(this.store.palette().bad)
-                  .margin({ top: 6 })
-              }
-            }
-            .width('100%')
-            .padding(16)
-            .borderRadius(18)
-            .attributeModifier(this.store.glass('card'))
+            // 1.5.13: plain-language failure card with retry / switch-backend actions
+            ConnStateCard({ pal: this.store.palette() })
           } else {
             SegTabs({
               pal: this.store.palette(),

@@ -26,7 +26,7 @@ import {
 import {
   asNum, asObj, jArr, jBool, jGet, jNum, jObj, jStr, parseIsoMillis, parseJson, parseJsonObj
 } from './Models';
-import { ApiError, CoreApi, VersionInfo, WsStream } from './CoreApi';
+import { ApiError, CoreApi, NetError, VersionInfo, WsStream } from './CoreApi';
 import { readModeTarget, writeModeTarget } from './DaeMode';
 
 /** Outbound-mode state read from the main config source. */
@@ -253,7 +253,10 @@ export class HonkCoreApi extends CoreApi {
       return { code: resp.responseCode, text };
     } catch (e) {
       const be = e as BusinessError;
-      throw new ApiError(0, be !== null && be !== undefined && be.message !== undefined ? be.message : 'network error');
+      // 1.5.13: keep the network error code so the UI can explain it in plain language
+      // (wrapping as ApiError(0, raw English) is what put "Failed to connect to the server" on screen)
+      throw new NetError(be !== null && be !== undefined && be.code !== undefined ? be.code : -1,
+        be !== null && be !== undefined && be.message !== undefined ? be.message : 'network error');
     } finally {
       req.destroy();
     }

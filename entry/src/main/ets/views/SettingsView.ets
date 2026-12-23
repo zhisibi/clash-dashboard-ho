@@ -10,7 +10,7 @@ import { Updater } from '../common/Updater';
 import { LEGAL_CONTACT, LEGAL_DEVELOPER } from '../common/Legal';
 import { FileUtil } from '../common/FileUtil';
 import { modeName } from '../common/Format';
-import { DropdownChip, HeaderStatus, SearchBox, SegTabs } from '../components/Widgets';
+import { ConnStateCard, DropdownChip, HeaderStatus, SearchBox, SegTabs } from '../components/Widgets';
 import { Group, NumberRow, RowItem, SliderRow, SwitchRow } from '../components/SettingRows';
 import { BackendForm } from '../components/BackendForm';
 import { bothLangs, isEn, langOptionLabel, LANG_KEYS, systemLang, t } from '../common/I18n';
@@ -317,28 +317,13 @@ struct BackendPage {
         }
       }
 
-      if (this.store.connState === 'failed') {
-        Row() {
-          SymbolGlyph($r('sys.symbol.exclamationmark')).fontSize(20).fontColor([this.store.palette().bad])
-          Text(t('conn_failed', this.store.connError))
-            .fontSize(14)
-            .fontColor(this.store.palette().bad)
-            .layoutWeight(1)
-            .margin({ left: 10 })
-          Button(t('retry'), { type: ButtonType.Capsule })
-            .fontSize(14)
-            .height(32)
-            .fontColor(this.store.palette().text)
-            .backgroundColor(this.store.palette().chip)
-            .onClick(() => {
-              this.store.retry();
-            })
+      if (this.store.connState === 'failed' || this.store.connState === 'connecting') {
+        // 1.5.13: same plain-language failure card as the overview
+        Column() {
+          ConnStateCard({ pal: this.store.palette() })
         }
         .width('100%')
-        .padding(16)
         .margin({ top: 10 })
-        .borderRadius(18)
-        .attributeModifier(Store.get().glass('card'))
       }
 
       if (this.store.connState === 'connected') {

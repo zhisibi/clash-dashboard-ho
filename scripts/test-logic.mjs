@@ -7,7 +7,7 @@ import { pathToFileURL } from 'url';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mimipanel-logic-'));
-for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models']) {
+for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models', 'ConnErrorLogic']) {
   fs.copyFileSync(path.join(root, 'entry/src/main/ets/common', f + '.ets'), path.join(tmp, f + '.ts'));
 }
 const mot = await import(pathToFileURL(path.join(tmp, 'MotionLogic.ts')).href);
@@ -16,6 +16,7 @@ const san = await import(pathToFileURL(path.join(tmp, 'Sanitize.ts')).href);
 const dae = await import(pathToFileURL(path.join(tmp, 'DaeMode.ts')).href);
 const wide = await import(pathToFileURL(path.join(tmp, 'WideLogic.ts')).href);
 const mod = await import(pathToFileURL(path.join(tmp, 'Models.ts')).href);
+const cerr = await import(pathToFileURL(path.join(tmp, 'ConnErrorLogic.ts')).href);
 let failed = 0, passed = 0;
 const eq = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -144,6 +145,24 @@ eq('age unknown start', mod.connAgeMillis(0, 0, TSTART + 60000), -1);
 eq('age normal', mod.connAgeMillis(TSTART, 0, TSTART + 60000), 60000);
 eq('age closed', mod.connAgeMillis(TSTART, TSTART + 30000, TSTART + 60000), 30000);
 eq('age future clamps 0', mod.connAgeMillis(TSTART + 60000, 0, TSTART), 0);
+
+// ---- connection error classification (1.5.13: plain-language failure card)
+eq('cerr connect code', cerr.classifyConnError(2300007, 0, ''), 'unreachable');
+eq('cerr connect rcp code', cerr.classifyConnError(1007900007, 0, ''), 'unreachable');
+eq('cerr timeout code', cerr.classifyConnError(2300028, 0, ''), 'timeout');
+eq('cerr dns code', cerr.classifyConnError(2300006, 0, ''), 'dns');
+eq('cerr cleartext code', cerr.classifyConnError(2300997, 0, ''), 'cleartext');
+eq('cerr raw english connect', cerr.classifyConnError(-1, 0, 'Failed to connect to the server'), 'unreachable');
+eq('cerr refused', cerr.classifyConnError(0, 0, 'Connection refused'), 'unreachable');
+eq('cerr timeout msg', cerr.classifyConnError(0, 0, 'Connection timed out'), 'timeout');
+eq('cerr dns msg', cerr.classifyConnError(0, 0, 'Unable to resolve host'), 'dns');
+eq('cerr cleartext msg', cerr.classifyConnError(0, 0, 'Cleartext HTTP traffic not permitted'), 'cleartext');
+eq('cerr 401', cerr.classifyConnError(0, 401, ''), 'auth');
+eq('cerr 403', cerr.classifyConnError(0, 403, ''), 'auth');
+eq('cerr http 500', cerr.classifyConnError(0, 500, 'boom'), 'http');
+eq('cerr unknown', cerr.classifyConnError(0, 0, 'something odd'), 'unknown');
+eq('cerr reason key', cerr.connReasonKey('unreachable'), 'conn_reason_unreachable');
+eq('cerr reason key fallback', cerr.connReasonKey(''), 'conn_reason_unknown');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
