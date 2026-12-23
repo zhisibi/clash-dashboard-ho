@@ -369,7 +369,7 @@ export const EN: Record<string, string> = {
   "sec_crash_kw": "crash log report feedback bug",
   "sec_about": "About",
   "sec_about_desc": "Version, developer, privacy policy and user agreement",
-  "sec_about_kw": "about version developer privacy policy user agreement terms withdraw consent review rate appgallery rating",
+  "sec_about_kw": "about version developer privacy policy user agreement terms withdraw consent review rate appgallery rating mimissh ssh download recommend",
   "theme_system": "System",
   "theme_light": "Light",
   "theme_dark": "Dark",
@@ -508,5 +508,11 @@ export const EN: Record<string, string> = {
   "review_rate": "Rate it",
   "rate_app": "Rate Mimi Panel",
   "rate_app_desc": "Leave a review on AppGallery",
-  "rate_open_failed": "Couldn't open the store - please search for Mimi Panel in AppGallery"
+  "rate_open_failed": "Couldn't open the store - please search for Mimi Panel in AppGallery",
+  "mimissh_title": "Try MimiSSH",
+  "mimissh_sub": "SSH terminal · SFTP file manager · Port forwarding",
+  "mimissh_body": "MimiSSH is an SSH terminal built independently by the same developer, so you can reach your servers right from your phone. The developer was left with a disability after an injury and taught himself programming during rehabilitation; support from users is what keeps the updates coming. If it helps you, give it a try - and if it works well for you, an honest review on AppGallery would mean a lot.",
+  "mimissh_download": "Download on AppGallery",
+  "mimissh_open_web": "Couldn't open AppGallery, so we opened the official download page instead",
+  "mimissh_open_failed": "Couldn't open AppGallery or the website - please search for MimiSSH in AppGallery"
 };

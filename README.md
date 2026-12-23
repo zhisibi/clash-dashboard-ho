@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名 | 咪咪面板（英文 Mimi Panel） |
 | bundleName | `com.zhisibi.mimipanel`（**唯一的修改位置：`AppScope/app.json5` 的 `bundleName`**，必须与 AppGallery Connect 中创建的应用包名一致） |
-| 版本 | 1.5.9（versionCode 1060900） |
+| 版本 | 1.5.10（versionCode 1061000） |
 | 最低系统 | HarmonyOS 6.0（`compatibleSdkVersion: "6.0.0(20)"`） |
 | 目标系统 | HarmonyOS 7（`targetSdkVersion: "26.0.0"`，API 26） |
 | 开发工具 | DevEco Studio 26.0.0 Release（26.0.0.821）或同版本 Command Line Tools |
@@ -19,6 +19,9 @@
 | 界面语言 | 简体中文、English（设置 → 语言，可跟随系统） |
 
 ## 更新日志
+
+### 1.5.10
+- **邀请试用咪咪SSH**：概览页（clash 与 honk 两种模式）顶部新增一张咪咪SSH 邀请卡——同一位开发者独立开发的 SSH 终端，点「去应用市场下载」直达华为应用市场咪咪SSH 详情页（`com.catssh.zhisibi`），打不开市场时自动改开官网下载页并提示；卡片右上角可关闭，关闭后记住、不再出现，不弹窗不挡使用。设置 → 关于页另有一张常驻推荐卡（不受概览关闭影响）。文案中英双语、跟随界面语言，只邀请试用与真实评价，无奖励无诱导；不新增权限、不收集数据，关闭状态只存本机 Preferences，图标为咪咪SSH 自家图标随包内置
 
 ### 1.5.9
 - **honk 模式去掉工具页**：导航栏不再有「工具」页签，`HonkToolsView` 及其装配、文案键 `tab_tools` 一并摘除。实现上 `Store.tab` 保持页面 id 语义（0 概览 / 1 代理·策略 / 2 连接 / 3 日志 / 4 规则 / 5 设置），导航栏与 Tabs 的位置按后端类型翻译：clash 六页签、honk 五页签（无 3 号位）；连接 honk 后端时若当前页签正指向 3 号位，自动回落到概览，不白屏不越界。clash 模式页签与页面全不变

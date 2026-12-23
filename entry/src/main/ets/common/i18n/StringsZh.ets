@@ -369,7 +369,7 @@ export const ZH: Record<string, string> = {
   "sec_crash_kw": "闪退 崩溃 crash 日志 反馈 bug",
   "sec_about": "关于",
   "sec_about_desc": "版本、开发者、隐私政策与用户协议",
-  "sec_about_kw": "关于 版本 开发者 隐私 隐私政策 用户协议 协议 撤回 同意 评价 好评 应用市场",
+  "sec_about_kw": "关于 版本 开发者 隐私 隐私政策 用户协议 协议 撤回 同意 评价 好评 应用市场 咪咪SSH ssh 下载 推荐",
   "theme_system": "跟随系统",
   "theme_light": "浅色",
   "theme_dark": "深色",
@@ -508,5 +508,11 @@ export const ZH: Record<string, string> = {
   "review_rate": "去评价",
   "rate_app": "给咪咪面板评价",
   "rate_app_desc": "去华为应用市场留个评价",
-  "rate_open_failed": "没能打开应用市场，请在应用市场搜索「咪咪面板」"
+  "rate_open_failed": "没能打开应用市场，请在应用市场搜索「咪咪面板」",
+  "mimissh_title": "试试咪咪SSH",
+  "mimissh_sub": "SSH 终端 · SFTP 文件管理 · 端口转发",
+  "mimissh_body": "咪咪SSH 是同一位开发者独立开发的 SSH 终端，手机上也能顺手连服务器。开发者因伤致残，康复期间自学编程，靠大家的支持坚持更新。如果它对你有帮助，欢迎下载试用；用得顺手的话，在应用市场留个真实评价，就是很大的支持。",
+  "mimissh_download": "去应用市场下载",
+  "mimissh_open_web": "没能打开应用市场，已为你打开官网下载页",
+  "mimissh_open_failed": "没能打开应用市场和官网，请在应用市场搜索「咪咪SSH」"
 };

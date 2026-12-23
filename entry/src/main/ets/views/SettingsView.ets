@@ -16,6 +16,7 @@ import { BackendForm } from '../components/BackendForm';
 import { bothLangs, isEn, langOptionLabel, LANG_KEYS, systemLang, t } from '../common/I18n';
 import { NavLightSense } from '../common/NavLight';
 import { ReviewPrompt } from '../common/ReviewPrompt';
+import { MimiSshCard } from '../components/MimiSshCard';
 
 const FEEDBACK_GROUP: string = '1127250124';
 
@@ -1297,6 +1298,13 @@ struct AboutPage {
           desc: t('compat_api_desc')
         })
       }
+
+      // 1.5.10: permanent MimiSSH recommendation (the overview invite card can be dismissed)
+      Column() {
+        MimiSshCard()
+      }
+      .width('100%')
+      .margin({ top: 14 })
 
       Group({ pal: this.store.palette(), title: t('legal') }) {
         RowItem({
