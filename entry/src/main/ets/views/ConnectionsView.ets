@@ -138,6 +138,22 @@ struct ConnCard {
     .onClick(() => {
       this.onOpen();
     })
+    // 1.5.11: right-click menu for mouse users (touch behaviour unchanged)
+    .bindContextMenu(this.cardMenu(), ResponseType.RightClick)
+  }
+
+  @Builder
+  cardMenu() {
+    Menu() {
+      MenuItem({ content: t('conn_detail') }).onClick(() => {
+        this.onOpen();
+      })
+      if (this.conn.closedAt === 0) {
+        MenuItem({ content: t('act_close_conn') }).onClick(() => {
+          this.store.closeConn(this.conn.id);
+        })
+      }
+    }
   }
 }
 
@@ -487,7 +503,7 @@ export struct ConnectionsView {
             })
             SearchBox({
               pal: this.store.palette(),
-              dense: true,
+              dense: true, page: 2,
               value: this.query,
               placeholder: t('search_regex'),
               onChange: (v: string) => {
@@ -505,9 +521,13 @@ export struct ConnectionsView {
     .width('100%')
     .height('100%')
     .backgroundColor(this.store.palette().bg)
-    .bindSheet(this.showDetail, this.detailSheet(), {
+    .bindSheet($$this.showDetail, this.detailSheet(), {
       height: SheetSize.MEDIUM,
       dragBar: true,
+      enableOutsideInteractive: false,
+      onWillDismiss: (action: DismissSheetAction) => {
+        action.dismiss();
+      },
       showClose: false,
       backgroundColor: this.store.palette().sheet,
       blurStyle: this.store.sheetBlur(),

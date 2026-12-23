@@ -104,6 +104,20 @@ struct GroupCard {
       .onClick(() => {
         this.onOpen();
       })
+      // 1.5.11: right-click menu for mouse users (touch behaviour unchanged)
+      .bindContextMenu(this.cardMenu(), ResponseType.RightClick)
+    }
+  }
+
+  @Builder
+  cardMenu() {
+    Menu() {
+      MenuItem({ content: t('act_test') }).onClick(() => {
+        const g = this.store.proxies.get(this.name);
+        if (g !== undefined) {
+          this.store.testGroup(g);
+        }
+      })
     }
   }
 }
@@ -186,6 +200,28 @@ struct NodeCard {
         this.store.select(g, this.node);
       }
     })
+    // 1.5.11: right-click menu for mouse users (touch behaviour unchanged)
+    .bindContextMenu(this.cardMenu(), ResponseType.RightClick)
+  }
+
+  @Builder
+  cardMenu() {
+    Menu() {
+      MenuItem({ content: t('act_select') }).onClick(() => {
+        const g = this.store.proxies.get(this.groupName);
+        if (g !== undefined && this.store.isSelectable(g)) {
+          this.store.select(g, this.node);
+        }
+      })
+      MenuItem({ content: t('act_test') }).onClick(() => {
+        const p = this.store.proxies.get(this.node);
+        if (p !== undefined && p.isGroup()) {
+          this.store.testGroup(p);
+        } else {
+          this.store.testNode(this.node, this.url());
+        }
+      })
+    }
   }
 
   url(): string {
@@ -652,7 +688,7 @@ export struct ProxiesView {
           }
           Row({ space: 6 }) {
             SearchBox({
-              pal: this.store.palette(), dense: true,
+              pal: this.store.palette(), dense: true, page: 1,
               value: this.query,
               placeholder: this.tab === 0 ? t('search_groups') : t('search_providers'),
               onChange: (v: string) => {
@@ -698,9 +734,13 @@ export struct ProxiesView {
     .width('100%')
     .height('100%')
     .backgroundColor(this.store.palette().bg)
-    .bindSheet(this.showSheet, this.groupSheet(), {
+    .bindSheet($$this.showSheet, this.groupSheet(), {
       height: SheetSize.LARGE,
       dragBar: true,
+      enableOutsideInteractive: false,
+      onWillDismiss: (action: DismissSheetAction) => {
+        action.dismiss();
+      },
       showClose: false,
       backgroundColor: this.store.palette().sheet,
       blurStyle: this.store.sheetBlur(),

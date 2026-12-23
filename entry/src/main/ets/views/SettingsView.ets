@@ -454,9 +454,13 @@ struct BackendPage {
       }
     }
     .width('100%')
-    .bindSheet(this.showEditor, this.editorSheet(), {
+    .bindSheet($$this.showEditor, this.editorSheet(), {
       height: SheetSize.LARGE,
       dragBar: true,
+      enableOutsideInteractive: false,
+      onWillDismiss: (action: DismissSheetAction) => {
+        action.dismiss();
+      },
       // 1.2.3: sheet color (opaque without glass, >= 0.88 over the blur with glass); card is translucent with a wallpaper
       backgroundColor: this.store.palette().sheet,
       blurStyle: this.store.sheetBlur(),
@@ -1204,9 +1208,13 @@ struct CrashLogPage {
       }
     }
     .width('100%')
-    .bindSheet(this.showDetail, this.detailSheet(), {
+    .bindSheet($$this.showDetail, this.detailSheet(), {
       height: SheetSize.LARGE,
       dragBar: true,
+      enableOutsideInteractive: false,
+      onWillDismiss: (action: DismissSheetAction) => {
+        action.dismiss();
+      },
       // 1.2.3: sheet color (opaque without glass, >= 0.88 over the blur with glass); card is translucent with a wallpaper
       backgroundColor: this.store.palette().sheet,
       blurStyle: this.store.sheetBlur(),
@@ -1468,7 +1476,7 @@ export struct SettingsView {
             Text(t('settings')).fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.store.palette().text)
             SearchBox({
               pal: this.store.palette(),
-              dense: true,
+              dense: true, page: 5,
               value: this.query,
               placeholder: t('search_settings'),
               onChange: (v: string) => {

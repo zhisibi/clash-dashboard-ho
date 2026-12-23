@@ -20,6 +20,7 @@ import { BarBackdropMod, BarGlassMod, GLASS_LABEL_DARK, GLASS_LABEL_SHADOW_DARK,
   GlassRimMod, NavLightSense } from '../common/NavLight';
 import { ReviewPrompt } from '../common/ReviewPrompt';
 import { ReviewCard } from '../components/ReviewCard';
+import { RAIL_W, contentWidth, isWide, shortcutAction } from '../common/WideLogic';
 
 class TabDef {
   /** i18n key of the tab label */
@@ -61,6 +62,8 @@ struct Index {
   @Local rootW: number = 0;
   /** Target page of a running page animation (-1 = none), so the bar highlight follows right away */
   @Local navTarget: number = -1;
+  /** 1.5.11: page id under the mouse in the right rail (-1 = none) */
+  @Local hoverPage: number = -1;
   private tabsCtl: TabsController = new TabsController();
 
   aboutToAppear(): void {
@@ -82,9 +85,56 @@ struct Index {
     return b > 0 ? Math.max(8, b - 6) : 10;
   }
 
+  /** 1.5.11: tablet / PC wide layout (right rail instead of the bottom bar) */
+  wide(): boolean {
+    return isWide(this.rootW);
+  }
+
+  /** Content column width: capped and centred in wide layout, full width otherwise */
+  contentW(): number {
+    return this.rootW > 0 ? contentWidth(this.rootW) : 360;
+  }
+
   /** Bottom padding of page i's content so the last item can scroll above the bar */
   bottomPad(i: number): number {
+    if (this.wide()) {
+      // No bottom bar in wide layout; only the failure banner floats over the content bottom
+      return this.navBottom() + 16 + (this.store.connState === 'failed' && i !== 5 ? 52 : 0);
+    }
     return this.navBottom() + BAR_H + 16 + (this.store.connState === 'failed' && i !== 5 ? 52 : 0);
+  }
+
+  /** 1.5.11: hardware keyboard shortcuts (Ctrl+1..6 tabs, Ctrl+Tab cycle, Ctrl+F search, Esc back) */
+  onHwKey(ev: KeyEvent): void {
+    if (ev.type !== KeyType.Down || !this.store.privacyAgreed || this.store.backends.length === 0) {
+      return;
+    }
+    const ctrl = ev.getModifierKeyState ? ev.getModifierKeyState(['Ctrl']) : false;
+    const shift = ev.getModifierKeyState ? ev.getModifierKeyState(['Shift']) : false;
+    const act = shortcutAction(ev.keyCode, ctrl, shift);
+    if (act.length === 0) {
+      return;
+    }
+    if (act === 'esc') {
+      if (this.store.legalDoc.length > 0) {
+        this.store.legalDoc = '';
+        ev.stopPropagation();
+      } else if (this.store.tab === 5 && this.store.settingsPage.length > 0) {
+        this.store.settingsPage = '';
+        ev.stopPropagation();
+      }
+      return;
+    }
+    ev.stopPropagation();
+    if (act === 'search') {
+      this.store.searchFocusTick++;
+    } else if (act === 'next' || act === 'prev') {
+      const n = this.visPages().length;
+      const cur = this.selPos();
+      this.selectTab((cur + (act === 'next' ? 1 : n - 1)) % n);
+    } else {
+      this.selectTab(parseInt(act.substring(3)));
+    }
   }
 
   /**
@@ -365,9 +415,11 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .constraintSize({ maxWidth: 760 })
     }
     .width('100%')
     .height('100%')
+    .align(Alignment.Center)
   }
 
   @Builder
@@ -405,6 +457,7 @@ struct Index {
         .attributeModifier(Store.get().glass('card'))
       }
       .width('100%')
+      .constraintSize({ maxWidth: 640 })
       .alignItems(HorizontalAlign.Start)
       .padding({ left: 20, right: 20, top: this.store.safeTop + 20, bottom: this.store.safeBottom + 20 })
     }
@@ -583,6 +636,54 @@ struct Index {
     })
   }
 
+  /**
+   * 1.5.11: wide-layout right navigation rail (tablet / PC). Same pages, labels and
+   * selection logic as the bottom bar; hover highlight for the mouse.
+   */
+  @Builder
+  rightRail() {
+    Column() {
+      Image($r('app.media.layered_image')).width(40).height(40).borderRadius(10)
+        .margin({ bottom: 18 })
+      ForEach(this.visPages(), (page: number) => {
+        Column() {
+          SymbolGlyph(TABS[page].icon).fontSize(23)
+            .fontColor([this.visPos(page) === this.selPos() ? this.store.palette().accentUi :
+              this.store.palette().text])
+          Text(this.tabLabel(page))
+            .fontSize(12)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontColor(this.visPos(page) === this.selPos() ? this.store.palette().accent :
+              this.store.palette().text)
+            .fontWeight(this.visPos(page) === this.selPos() ? FontWeight.Bold : FontWeight.Normal)
+            .margin({ top: 3 })
+        }
+        .width(76)
+        .height(62)
+        .justifyContent(FlexAlign.Center)
+        .borderRadius(16)
+        .backgroundColor(this.visPos(page) === this.selPos() ? this.store.palette().accentSoft :
+          (this.hoverPage === page ? this.store.palette().chip : Color.Transparent))
+        .margin({ bottom: 6 })
+        .onHover((isHover: boolean) => {
+          this.hoverPage = isHover ? page : -1;
+        })
+        .onClick(() => {
+          this.selectTab(this.visPos(page));
+        })
+      }, (page: number) => 'rail-' + page)
+      Blank()
+    }
+    .width(RAIL_W)
+    .height('100%')
+    .alignItems(HorizontalAlign.Center)
+    .padding({ top: this.store.safeTop + 16, bottom: this.store.safeBottom + 16, left: 10, right: 10 })
+    .backgroundColor(this.store.palette().card)
+    .border({ width: { left: 1 }, color: this.store.palette().outlineVariant })
+    .hitTestBehavior(HitTestMode.BLOCK_HIERARCHY)
+  }
+
   /** Backend connection failure banner (floats above the bar) */
   @Builder
   failBanner() {
@@ -679,6 +780,10 @@ struct Index {
           }
         }
 
+        // 1.5.11: wide layout (tablet / PC) puts navigation in a right rail and caps the
+        // content column width (centred); narrow windows keep the floating bottom bar.
+        Row() {
+        Stack({ alignContent: Alignment.Bottom }) {
         // 1.1.6: Tabs (own tab bar hidden) hold the pages and support swiping; pages keep their state.
         // 1.5.9: the Tabs index is a bar position, Store.tab the page id (see visPages): tapping the
         // bar -> changeIndex animation; swiping -> onChange translates the position back to a page id.
@@ -720,7 +825,7 @@ struct Index {
             SettingsView({ bottomPad: this.bottomPad(5) })
           }
         }
-        .width('100%')
+        .width(this.contentW())
         .height('100%')
         .barHeight(0)
         .barMode(BarMode.Fixed)
@@ -751,12 +856,23 @@ struct Index {
           if (this.store.connState === 'failed' && this.store.tab !== 5) {
             this.failBanner()
           }
-          this.bottomBar()
+          if (!this.wide()) {
+            this.bottomBar()
+          }
         }
-        .width('100%')
+        .width(this.contentW())
         .alignItems(HorizontalAlign.Start)
         .padding({ left: 14, right: 14, bottom: this.navBottom() })
         .hitTestBehavior(HitTestMode.Transparent)
+        }
+        .layoutWeight(1)
+        .height('100%')
+        if (this.wide()) {
+          this.rightRail()
+        }
+        }
+        .width('100%')
+        .height('100%')
       }
 
       if (this.store.legalDoc.length > 0) {
@@ -787,11 +903,20 @@ struct Index {
     .onAreaChange((o: Area, n: Area) => {
       this.rootW = Number(n.width);
     })
-    .bindSheet(this.showCrash, this.crashSheet(), {
+    .focusable(true)
+    .onKeyEvent((ev: KeyEvent) => {
+      this.onHwKey(ev);
+    })
+    // 1.5.11: $$ two-way + onWillDismiss so mask click / Esc closes the sheet on tablet/PC
+    .bindSheet($$this.showCrash, this.crashSheet(), {
       height: SheetSize.LARGE,
       dragBar: true,
+      enableOutsideInteractive: false,
       backgroundColor: this.store.palette().sheet,
       blurStyle: this.store.sheetBlur(),
+      onWillDismiss: (action: DismissSheetAction) => {
+        action.dismiss();
+      },
       onDisappear: () => {
         this.showCrash = false;
       }

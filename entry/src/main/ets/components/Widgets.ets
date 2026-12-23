@@ -64,18 +64,33 @@ export struct LatencyBadge {
 
 @ComponentV2
 export struct SearchBox {
+  private store: Store = Store.get();
   @Param pal: Palette = new Palette();
   @Param value: string = '';
   @Param placeholder: string = '';
   /** Compact size (for headers) */
   @Param dense: boolean = false;
+  /** 1.5.11: page id this box belongs to; Ctrl+F focuses the current page's box (-1 = never) */
+  @Param page: number = -1;
   @Event onChange: (v: string) => void = (v: string) => {
   };
+
+  @Monitor('store.searchFocusTick')
+  onSearchTick(): void {
+    if (this.page >= 0 && this.store.tab === this.page && this.store.searchFocusTick > 0) {
+      try {
+        this.getUIContext().getFocusController().requestFocus('searchbox-' + this.page);
+      } catch (e) {
+        // focus is best-effort
+      }
+    }
+  }
 
   build() {
     Row() {
       SymbolGlyph($r('sys.symbol.magnifyingglass')).fontSize(this.dense ? 16 : 18).fontColor([this.pal.subtle])
       TextInput({ text: this.value, placeholder: this.placeholder })
+        .id('searchbox-' + this.page)
         .layoutWeight(1)
         .height(this.dense ? 32 : 40)
         .fontSize(this.dense ? 14 : 15)

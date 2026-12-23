@@ -231,6 +231,8 @@ export class Store {
   @Trace honkPickGroup: string = '';
   /** Open settings sub-page: '' | lang | backend | panel | proxy | conn | crash | about */
   @Trace settingsPage: string = '';
+  /** 1.5.11: Ctrl+F bumps this; the current page's SearchBox focuses itself */
+  @Trace searchFocusTick: number = 0;
 
   // ================= init =================
   init(ctx: common.UIAbilityContext): void {

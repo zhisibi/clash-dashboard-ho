@@ -7,13 +7,14 @@ import { pathToFileURL } from 'url';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mimipanel-logic-'));
-for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode']) {
+for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic']) {
   fs.copyFileSync(path.join(root, 'entry/src/main/ets/common', f + '.ets'), path.join(tmp, f + '.ts'));
 }
 const mot = await import(pathToFileURL(path.join(tmp, 'MotionLogic.ts')).href);
 const rev = await import(pathToFileURL(path.join(tmp, 'ReviewLogic.ts')).href);
 const san = await import(pathToFileURL(path.join(tmp, 'Sanitize.ts')).href);
 const dae = await import(pathToFileURL(path.join(tmp, 'DaeMode.ts')).href);
+const wide = await import(pathToFileURL(path.join(tmp, 'WideLogic.ts')).href);
 let failed = 0, passed = 0;
 const eq = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -103,6 +104,25 @@ eq('dae doona removed', dae.writeModeTarget(daeDoona, '').text, daeBase);
 eq('dae interleaved refused', dae.writeModeTarget(
   'routing {\n  domain(suffix: cn) -> direct\n  dip(geoip:private) -> direct (must)\n}\n', 'proxy').ok, false);
 eq('dae no routing refused', dae.writeModeTarget('global {\n}\n', 'proxy').ok, false);
+
+// ---- wide layout + shortcuts (1.5.11)
+eq('wide phone narrow', wide.isWide(412), false);
+eq('wide just below breakpoint', wide.isWide(839), false);
+eq('wide at breakpoint', wide.isWide(840), true);
+eq('wide tablet', wide.isWide(1280), true);
+eq('content narrow full', wide.contentWidth(412), 412);
+eq('content at breakpoint', wide.contentWidth(840), 744);
+eq('content capped', wide.contentWidth(1920), 1024);
+eq('content uncapped wide', wide.contentWidth(1000), 904);
+eq('shortcut ctrl+1', wide.shortcutAction(2001, true, false), 'tab0');
+eq('shortcut ctrl+6', wide.shortcutAction(2006, true, false), 'tab5');
+eq('shortcut ctrl+7 none', wide.shortcutAction(2007, true, false), '');
+eq('shortcut digit no ctrl', wide.shortcutAction(2001, false, false), '');
+eq('shortcut ctrl+tab', wide.shortcutAction(2049, true, false), 'next');
+eq('shortcut ctrl+shift+tab', wide.shortcutAction(2049, true, true), 'prev');
+eq('shortcut ctrl+f', wide.shortcutAction(2022, true, false), 'search');
+eq('shortcut esc', wide.shortcutAction(2070, false, false), 'esc');
+eq('shortcut plain f none', wide.shortcutAction(2022, false, false), '');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

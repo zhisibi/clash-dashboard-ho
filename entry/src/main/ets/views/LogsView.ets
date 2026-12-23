@@ -194,7 +194,7 @@ export struct LogsView {
               }
             })
             SearchBox({
-              pal: this.store.palette(), dense: true,
+              pal: this.store.palette(), dense: true, page: 3,
               value: this.query,
               placeholder: t('search_regex'),
               onChange: (v: string) => {
