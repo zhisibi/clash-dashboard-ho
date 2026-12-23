@@ -7,7 +7,7 @@ import { Backend } from '../common/Models';
 import { CoreApi } from '../common/CoreApi';
 import { CrashLog } from '../common/CrashLog';
 import { Updater } from '../common/Updater';
-import { LEGAL_CONTACT, LEGAL_DEVELOPER } from '../common/Legal';
+import { LEGAL_DEVELOPER } from '../common/Legal';
 import { FileUtil } from '../common/FileUtil';
 import { modeName } from '../common/Format';
 import { ConnStateCard, DropdownChip, HeaderStatus, SearchBox, SegTabs } from '../components/Widgets';
@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
   new Section('panel', 'sec_panel', 'sec_panel_desc', $r('sys.symbol.house'), 'sec_panel_kw'),
   new Section('proxy', 'sec_proxy', 'sec_proxy_desc', $r('sys.symbol.paperplane'), 'sec_proxy_kw'),
   new Section('conn', 'sec_conn', 'sec_conn_desc', $r('sys.symbol.arrow_left_arrow_right'), 'sec_conn_kw'),
-  new Section('crash', 'sec_crash', 'sec_crash_desc', $r('sys.symbol.exclamationmark_magnifyingglass'), 'sec_crash_kw'),
+  new Section('keys', 'sec_keys', 'sec_keys_desc', $r('sys.symbol.keyboard'), 'sec_keys_kw'),
   new Section('about', 'sec_about', 'sec_about_desc', $r('sys.symbol.info_circle'), 'sec_about_kw')
 ];
 
@@ -1109,104 +1109,24 @@ export struct CrashDetail {
   }
 }
 
+
+// ---------------- Keyboard & mouse shortcuts (1.5.15) ----------------
 @ComponentV2
-struct CrashLogPage {
+struct ShortcutsPage {
   private store: Store = Store.get();
-  @Local files: string[] = [];
-  @Local open: string = '';
-  @Local showDetail: boolean = false;
-
-  aboutToAppear(): void {
-    this.files = CrashLog.list();
-    CrashLog.markSeen();
-    this.store.crashPrompt = false;
-  }
-
-  @Builder
-  detailSheet() {
-    CrashDetail({
-      name: this.open, onClose: () => {
-        this.showDetail = false;
-      }
-    })
-  }
 
   build() {
     Column() {
-      Text(t('crash_intro'))
-        .fontSize(14)
-        .fontColor(this.store.palette().subtle)
-        .width('100%')
-        .padding(16)
-        .borderRadius(18)
-        .attributeModifier(Store.get().glass('card'))
-        .margin({ top: 16 })
-
-      Column({ space: 10 }) {
-        if (this.files.length === 0) {
-          Text(t('no_crash')).fontSize(15).fontColor(this.store.palette().subtle).padding(20)
-            .width('100%')
-            .borderRadius(18)
-            .attributeModifier(Store.get().glass('card'))
-        } else {
-          ForEach(this.files, (f: string) => {
-            Row() {
-              SymbolGlyph($r('sys.symbol.exclamationmark_magnifyingglass'))
-                .fontSize(22)
-                .fontColor([this.store.palette().bad])
-              Column() {
-                Text(CrashLog.title(f)).fontSize(16).fontColor(this.store.palette().text)
-                Text(CrashLog.firstErrorLine(f)).fontSize(12).fontColor(this.store.palette().subtle).maxLines(2)
-              }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-              .margin({ left: 12 })
-
-              SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.store.palette().subtle])
-            }
-            .width('100%')
-            .padding({ left: 16, right: 16, top: 14, bottom: 14 })
-            .borderRadius(18)
-            .attributeModifier(Store.get().glass('card'))
-            .onClick(() => {
-              this.open = f;
-              this.showDetail = true;
-            })
-          }, (f: string) => f)
-        }
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-      .margin({ top: 12 })
-
-      if (this.files.length > 0) {
-        Button(t('clear_crash'), { type: ButtonType.Capsule })
-          .width('100%')
-          .margin({ top: 12 })
-          .fontColor(this.store.palette().bad)
-          .backgroundColor(this.store.palette().chip)
-          .onClick(() => {
-            CrashLog.clear();
-            this.files = [];
-            this.store.toast(t('cleared'));
-          })
+      Group({ pal: this.store.palette(), title: t('keys_intro') }) {
+        RowItem({ pal: this.store.palette(), title: t('key_tab'), desc: t('key_tab_desc') })
+        RowItem({ pal: this.store.palette(), title: t('key_cycle'), desc: t('key_cycle_desc') })
+        RowItem({ pal: this.store.palette(), title: t('key_search'), desc: t('key_search_desc') })
+        RowItem({ pal: this.store.palette(), title: t('key_esc'), desc: t('key_esc_desc') })
+        RowItem({ pal: this.store.palette(), title: t('key_rclick'), desc: t('key_rclick_desc') })
+        RowItem({ pal: this.store.palette(), title: t('key_wheel'), desc: t('key_wheel_desc') })
       }
     }
     .width('100%')
-    .bindSheet($$this.showDetail, this.detailSheet(), {
-      height: SheetSize.LARGE,
-      dragBar: true,
-      enableOutsideInteractive: false,
-      onWillDismiss: (action: DismissSheetAction) => {
-        action.dismiss();
-      },
-      // 1.2.3: sheet color (opaque without glass, >= 0.88 over the blur with glass); card is translucent with a wallpaper
-      backgroundColor: this.store.palette().sheet,
-      blurStyle: this.store.sheetBlur(),
-      onDisappear: () => {
-        this.showDetail = false;
-      }
-    })
   }
 }
 
@@ -1257,7 +1177,8 @@ struct AboutPage {
             this.chevron()
           }
         }
-        RowItem({ pal: this.store.palette(), title: t('developer'), desc: LEGAL_DEVELOPER + ' · ' + LEGAL_CONTACT })
+        // 1.5.15: developer name only; repo/personal homepage link removed (boss)
+        RowItem({ pal: this.store.palette(), title: t('developer'), desc: LEGAL_DEVELOPER })
         // 1.2.9: feedback group, tap to copy the number
         RowItem({
           pal: this.store.palette(),
@@ -1384,9 +1305,6 @@ export struct SettingsView {
                   .alignItems(HorizontalAlign.Start)
                   .margin({ left: 16 })
 
-                  if (s.key === 'crash' && this.store.crashPrompt) {
-                    Row().width(8).height(8).borderRadius(4.0).backgroundColor(this.store.palette().bad).margin({ right: 8 })
-                  }
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.store.palette().subtle])
                 }
                 .width('100%')
@@ -1411,8 +1329,8 @@ export struct SettingsView {
             ProxyPrefsPage()
           } else if (this.store.settingsPage === 'conn') {
             ConnPrefsPage()
-          } else if (this.store.settingsPage === 'crash') {
-            CrashLogPage()
+          } else if (this.store.settingsPage === 'keys') {
+            ShortcutsPage()
           } else if (this.store.settingsPage === 'about') {
             AboutPage()
           }
