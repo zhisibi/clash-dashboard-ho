@@ -1,7 +1,7 @@
 import { Store } from '../common/Store';
 import { PullRefresh } from '../components/PullRefresh';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
-import { ConnItem } from '../common/Models';
+import { ConnItem, connAgeMillis } from '../common/Models';
 import { fmtBytes, fmtClock, fmtDuration, fmtSpeed, safeRegex, textMatch } from '../common/Format';
 import { DropdownChip, EmptyCard, RoundIconButton, SearchBox, SegTabs, SheetHeaderButton, Tag } from '../components/Widgets';
 import { isEn, t } from '../common/I18n';
@@ -68,6 +68,12 @@ struct ConnCard {
   @Event onOpen: () => void = () => {
   };
 
+  /** 1.5.12: unknown start (honk without flow evidence) shows '—', never epoch age */
+  ageText(): string {
+    const age = connAgeMillis(this.conn.startMillis, this.conn.closedAt, Date.now());
+    return age < 0 ? '—' : fmtDuration(age);
+  }
+
   build() {
     Column() {
       Row() {
@@ -123,7 +129,7 @@ struct ConnCard {
             .fontColor(this.store.palette().downText)
             .margin({ left: 10 })
           Blank()
-          Text(fmtDuration((this.conn.closedAt > 0 ? this.conn.closedAt : Date.now()) - this.conn.startMillis))
+          Text(this.ageText())
             .fontSize(12)
             .fontColor(this.store.palette().subtle)
         }

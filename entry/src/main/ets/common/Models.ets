@@ -545,14 +545,38 @@ export class CoreConfig {
 
 // ---------------- time ----------------
 
-const ISO_RE: RegExp = new RegExp('(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?');
+const ISO_RE: RegExp = new RegExp('^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?$');
+const EPOCH_RE: RegExp = new RegExp('^\\d+(\\.\\d+)?$');
 
-/** Parses mihomo's RFC3339 time (may include nanoseconds) to epoch millis; 0 on failure */
+/**
+ * Parses a backend timestamp to epoch millis; 0 on failure/unknown.
+ * Accepts mihomo/honk RFC3339 (may include nanoseconds, space separator
+ * tolerated) and bare numeric epochs in seconds/millis/micros/nanos
+ * (honk may omit started_at entirely when it has no flow evidence —
+ * that stays 0 = unknown, never a real 1970 start).
+ */
 export function parseIsoMillis(s: string): number {
   if (s === undefined || s === null || s.trim().length === 0) {
     return 0;
   }
-  const m = ISO_RE.exec(s);
+  const text = s.trim();
+  if (EPOCH_RE.test(text)) {
+    const n = Number(text);
+    if (!(n > 0)) {
+      return 0;
+    }
+    if (n < 1e11) {
+      return Math.round(n * 1000); // seconds
+    }
+    if (n < 1e14) {
+      return Math.round(n); // millis
+    }
+    if (n < 1e17) {
+      return Math.round(n / 1000); // micros
+    }
+    return Math.round(n / 1000000); // nanos
+  }
+  const m = ISO_RE.exec(text);
   if (m === null) {
     return 0;
   }
@@ -576,6 +600,22 @@ export function parseIsoMillis(s: string): number {
     const zm = digits.length >= 4 ? Number(digits.substring(2, 4)) : 0;
     offsetMin = sign * (zh * 60 + zm);
   }
+  if (mo < 0 || mo > 11 || d < 1 || d > 31 || hh > 23 || mi > 59 || ss > 60) {
+    return 0;
+  }
   const utc = Date.UTC(y, mo, d, hh, mi, ss, ms);
   return utc - offsetMin * 60000;
+}
+
+/**
+ * Connection age in millis, or -1 when the start time is unknown
+ * (backend omitted it / unparseable). Callers must render -1 as
+ * unknown ('—'), never as now - 0. Future starts clamp to 0.
+ */
+export function connAgeMillis(startMillis: number, closedAt: number, now: number): number {
+  if (!(startMillis > 0)) {
+    return -1;
+  }
+  const end = closedAt > 0 ? closedAt : now;
+  return Math.max(0, end - startMillis);
 }

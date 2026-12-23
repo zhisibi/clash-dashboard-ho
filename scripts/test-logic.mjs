@@ -7,7 +7,7 @@ import { pathToFileURL } from 'url';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mimipanel-logic-'));
-for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic']) {
+for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models']) {
   fs.copyFileSync(path.join(root, 'entry/src/main/ets/common', f + '.ets'), path.join(tmp, f + '.ts'));
 }
 const mot = await import(pathToFileURL(path.join(tmp, 'MotionLogic.ts')).href);
@@ -15,6 +15,7 @@ const rev = await import(pathToFileURL(path.join(tmp, 'ReviewLogic.ts')).href);
 const san = await import(pathToFileURL(path.join(tmp, 'Sanitize.ts')).href);
 const dae = await import(pathToFileURL(path.join(tmp, 'DaeMode.ts')).href);
 const wide = await import(pathToFileURL(path.join(tmp, 'WideLogic.ts')).href);
+const mod = await import(pathToFileURL(path.join(tmp, 'Models.ts')).href);
 let failed = 0, passed = 0;
 const eq = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -123,6 +124,26 @@ eq('shortcut ctrl+shift+tab', wide.shortcutAction(2049, true, true), 'prev');
 eq('shortcut ctrl+f', wide.shortcutAction(2022, true, false), 'search');
 eq('shortcut esc', wide.shortcutAction(2070, false, false), 'esc');
 eq('shortcut plain f none', wide.shortcutAction(2022, false, false), '');
+
+// ---- connection start parsing + age (1.5.12: honk may omit started_at)
+const TSTART = Date.UTC(2026, 11, 23, 5, 4, 5, 123);
+eq('iso Z millis', mod.parseIsoMillis('2026-12-23T05:04:05.123Z'), TSTART);
+eq('iso +08:00', mod.parseIsoMillis('2026-12-23T13:04:05.123+08:00'), TSTART);
+eq('iso +0800', mod.parseIsoMillis('2026-12-23T13:04:05.123+0800'), TSTART);
+eq('iso nanos truncated', mod.parseIsoMillis('2026-12-23T05:04:05.123456789Z'), TSTART);
+eq('iso space separator', mod.parseIsoMillis('2026-12-23 05:04:05.123Z'), TSTART);
+eq('epoch seconds', mod.parseIsoMillis(String(TSTART / 1000)), TSTART);
+eq('epoch millis', mod.parseIsoMillis(String(TSTART)), TSTART);
+eq('epoch micros', mod.parseIsoMillis(String(TSTART * 1000)), TSTART);
+eq('epoch nanos', mod.parseIsoMillis(String(TSTART * 1000000)), TSTART);
+eq('start missing empty', mod.parseIsoMillis(''), 0);
+eq('start null-ish', mod.parseIsoMillis('null'), 0);
+eq('start junk', mod.parseIsoMillis('not-a-time'), 0);
+eq('start invalid month', mod.parseIsoMillis('2026-13-23T05:04:05Z'), 0);
+eq('age unknown start', mod.connAgeMillis(0, 0, TSTART + 60000), -1);
+eq('age normal', mod.connAgeMillis(TSTART, 0, TSTART + 60000), 60000);
+eq('age closed', mod.connAgeMillis(TSTART, TSTART + 30000, TSTART + 60000), 30000);
+eq('age future clamps 0', mod.connAgeMillis(TSTART + 60000, 0, TSTART), 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

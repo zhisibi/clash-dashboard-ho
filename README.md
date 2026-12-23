@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名 | 咪咪面板（英文 Mimi Panel） |
 | bundleName | `com.zhisibi.mimipanel`（**唯一的修改位置：`AppScope/app.json5` 的 `bundleName`**，必须与 AppGallery Connect 中创建的应用包名一致） |
-| 版本 | 1.5.11（versionCode 1061100） |
+| 版本 | 1.5.12（versionCode 1061200） |
 | 最低系统 | HarmonyOS 6.0（`compatibleSdkVersion: "6.0.0(20)"`） |
 | 目标系统 | HarmonyOS 7（`targetSdkVersion: "26.0.0"`，API 26） |
 | 开发工具 | DevEco Studio 26.0.0 Release（26.0.0.821）或同版本 Command Line Tools |
@@ -19,6 +19,9 @@
 | 界面语言 | 简体中文、English（设置 → 语言，可跟随系统） |
 
 ## 更新日志
+
+### 1.5.12
+- **连接时长修复**：honk 后端连接没有起始时间证据时 `started_at` 为空，旧版把未知起始当 1970 年算，连接卡时长显示「20810天4时」这类纪元大数；现未知起始显示「—」，数值纪元（秒/毫秒/微秒/纳秒）与空格分隔 ISO 时间也能正确解析，未来起始钳制为 0
 
 ### 1.5.11
 - **平板 / PC 宽屏适配**：窗口宽度 ≥840vp 时导航从底部浮动栏移到右侧竖向导航栏（图标+文字、当前项高亮、鼠标悬停反馈），内容列限宽 1024vp 居中、卡片不再拉伸；窄屏手机保持底部导航原样，分屏/自由窗口缩放实时切换。欢迎/同意页与首次设置页宽屏限宽居中
