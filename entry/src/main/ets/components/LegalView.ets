@@ -50,7 +50,7 @@ export struct LegalView {
           .margin({ left: 2 })
       }
       .width('100%')
-      .padding({ left: 4, right: 14, top: this.store.safeTop + 2, bottom: 2 })
+      .padding({ left: 4, right: 14, top: this.store.safeTop + 8, bottom: 2 }) // 1.5.14: clear the status bar like the title card
 
       Scroll() {
         Column() {

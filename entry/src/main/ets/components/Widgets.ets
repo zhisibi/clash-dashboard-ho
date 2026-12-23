@@ -93,7 +93,7 @@ export struct SearchBox {
       TextInput({ text: this.value, placeholder: this.placeholder })
         .id('searchbox-' + this.page)
         .layoutWeight(1)
-        .height(this.dense ? 32 : 40)
+        .height(this.dense ? 30 : 40) // 1.5.14: dense search slimmer in title card
         .fontSize(this.dense ? 14 : 15)
         .fontColor(this.pal.text)
         .placeholderColor(this.pal.subtle)
@@ -480,12 +480,12 @@ export struct HeaderStatus {
     Row() {
       // 1.2.10: with no title (overview with a server label), the status dot + label alone fill the row
       if (this.title.length > 0) {
-        Text(this.title).fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.pal.text)
+        Text(this.title).fontSize(17).fontWeight(FontWeight.Medium).fontColor(this.pal.text) // 1.5.14: slimmer title card
         Divider().vertical(true).height(16).color(this.pal.outline).margin({ left: 10, right: 10 })
       }
       Row().width(8).height(8).borderRadius(4).backgroundColor(this.dotColor())
       Text(this.address)
-        .fontSize(this.title.length > 0 ? 13 : 18)
+        .fontSize(this.title.length > 0 ? 13 : 17)
         .fontWeight(this.title.length > 0 ? FontWeight.Normal : FontWeight.Medium)
         .fontColor(this.title.length > 0 ? this.pal.subtle : this.pal.text)
         .maxLines(1)
@@ -497,7 +497,7 @@ export struct HeaderStatus {
       }
     }
     .width('100%')
-    .height(30)
+    .height(28) // 1.5.14: slimmer title row
     .alignItems(VerticalAlign.Center)
   }
 }

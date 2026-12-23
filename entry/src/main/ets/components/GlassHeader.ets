@@ -1,9 +1,14 @@
 import { Store } from '../common/Store';
 
 /**
- * Page header (frosted): overlays the scrolling content and extends under the status bar.
- * Content scrolls underneath and is blurred; pages pad their content by the header height (incl. status bar),
- * which is reported through onHeight.
+ * Page title card (frosted): floats below the status bar and overlays the scrolling content.
+ * 1.5.14: the card itself clears the status bar — the wrapper pads by the dynamic avoid-area
+ * height (store.safeTop, updated on avoidAreaChange) plus an 8vp gap, so the card never
+ * touches or slides under the status bar in any orientation / split-screen size; the card is
+ * slimmer than before (tighter vertical padding) with the same 18vp radius and themed outline
+ * as the content cards below it, side margins aligned with them (14vp).
+ * Content scrolls underneath and is blurred; pages pad their content by the total height
+ * (status-bar gap + card), which is reported through onHeight.
  *
  * Usage:
  *   Stack({ alignContent: Alignment.Top }) {
@@ -32,25 +37,23 @@ export struct GlassHeader {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
-      // 1.1.6: compact header (about half the old height), still under the status bar
-      .padding({ left: this.hPad, right: this.hPad, top: this.store.safeTop + 4, bottom: 9 })
+      .padding({ left: this.hPad, right: this.hPad, top: 7, bottom: 7 })
+      .attributeModifier(this.store.glass('top'))
+      .borderRadius(18)
+      .border({
+        width: 1,
+        color: this.store.palette().outlineVariant
+      })
+      .clip(true)
+      .shadow({
+        radius: 12,
+        color: this.store.palette().dark ? '#33000000' : '#14000000',
+        offsetY: 2
+      })
     }
     .width('100%')
-    .attributeModifier(this.store.glass('top'))
-    // 1.5.13: title card follows the theme like the cards below it — same 18vp
-    // radius (bottom corners; top stays under the status bar), themed outline
-    // instead of the old straight divider + square white block.
-    .borderRadius({ bottomLeft: 18, bottomRight: 18 })
-    .border({
-      width: { left: 1, right: 1, bottom: 1 },
-      color: this.store.palette().outlineVariant
-    })
-    .clip(true)
-    .shadow({
-      radius: 12,
-      color: this.store.palette().dark ? '#33000000' : '#14000000',
-      offsetY: 2
-    })
+    // 1.5.14: status-bar avoid area (dynamic) + gap; side margins align with content cards
+    .padding({ left: 14, right: 14, top: this.store.safeTop + 8 })
     .onAreaChange((o: Area, n: Area) => {
       const h = Math.round(Number(n.height));
       if (h > 0) {
@@ -62,5 +65,6 @@ export struct GlassHeader {
 
 /** Initial header height guess (the real value comes from onAreaChange) */
 export function headerGuess(rows: number): number {
-  return Store.get().safeTop + 10 + rows * 34 + (rows - 1) * 6;
+  // safeTop + 8 gap + 7+7 card padding + slim rows
+  return Store.get().safeTop + 22 + rows * 32 + (rows - 1) * 6;
 }

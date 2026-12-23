@@ -1458,7 +1458,7 @@ export struct SettingsView {
         } else {
           // Settings home: title and search share one header row
           Row() {
-            Text(t('settings')).fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.store.palette().text)
+            Text(t('settings')).fontSize(17).fontWeight(FontWeight.Medium).fontColor(this.store.palette().text)
             SearchBox({
               pal: this.store.palette(),
               dense: true, page: 5,
