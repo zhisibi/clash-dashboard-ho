@@ -415,6 +415,10 @@ export class Store {
     // 1.3.8: skipped in 深夜黑 — cards stay pure black there
     if (!this.isBlack()) {
       base.card = mixColor(base.card, base.accentFill, base.dark ? 0.10 : 0.06);
+      // 1.5.20: sheets/popups and input chips pick up the accent too (boss: the add-backend
+      // sheet stayed flat dark grey against a pink theme); same whisper ratio family as cards
+      base.sheet = mixColor(base.sheet, base.accentFill, base.dark ? 0.14 : 0.08);
+      base.chip = mixColor(base.chip, base.accentFill, base.dark ? 0.10 : 0.05);
     }
     if (this.glassOn && !this.isBlack()) {
       // Glass: Index draws the page background (wallpaper or soft gradient); cards are translucent

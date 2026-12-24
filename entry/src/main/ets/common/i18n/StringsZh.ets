@@ -226,6 +226,7 @@ export const ZH: Record<string, string> = {
   "f_path": "二级路径",
   "f_secret": "密钥",
   "f_kind": "后端类型",
+  "f_protocol": "协议",
   "kind_clash": "Clash",
   "kind_honk": "Honk",
   "f_honk_token": "API 令牌",

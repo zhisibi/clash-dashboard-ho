@@ -158,6 +158,8 @@ struct LanguagePage {
 @ComponentV2
 struct BackendPage {
   private store: Store = Store.get();
+  /** 1.5.20: wide window (tablet/PC landscape) -> wider editor sheet, two-column form */
+  @Param wide: boolean = false;
   @Local editing: Backend = new Backend('');
   @Local editingNew: boolean = true;
   @Local showEditor: boolean = false;
@@ -201,6 +203,7 @@ struct BackendPage {
             BackendForm({
               initial: this.editing,
               showCancel: true,
+              wide: this.wide,
               onSaved: () => {
                 this.showEditor = false;
               },
@@ -219,7 +222,7 @@ struct BackendPage {
     .width('100%')
     .height('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding(18)
+    .padding(this.wide ? 24 : 18)
     .attributeModifier(Store.get().glass('card'))
   }
 
@@ -440,7 +443,10 @@ struct BackendPage {
     }
     .width('100%')
     .bindSheet($$this.showEditor, this.editorSheet(), {
-      height: SheetSize.LARGE,
+      // 1.5.20: landscape sheet is a centred 620vp panel instead of a narrow strip;
+      // height capped so it never overflows a short landscape window (form scrolls inside)
+      width: this.wide ? 620 : undefined,
+      height: this.wide ? '92%' : SheetSize.LARGE,
       dragBar: true,
       enableOutsideInteractive: false,
       onWillDismiss: (action: DismissSheetAction) => {
@@ -1277,6 +1283,7 @@ struct AboutPage {
 export struct SettingsView {
   private store: Store = Store.get();
   @Param bottomPad: number = 96;
+  @Param wide: boolean = false;
   @Local headerH: number = headerGuess(1);
   private sc: Scroller = new Scroller();
   @Local query: string = '';
@@ -1341,7 +1348,7 @@ export struct SettingsView {
           } else if (this.store.settingsPage === 'lang') {
             LanguagePage()
           } else if (this.store.settingsPage === 'backend') {
-            BackendPage()
+            BackendPage({ wide: this.wide })
           } else if (this.store.settingsPage === 'panel') {
             PanelPage()
           } else if (this.store.settingsPage === 'proxy') {

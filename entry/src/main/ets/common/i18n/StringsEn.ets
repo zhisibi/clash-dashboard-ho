@@ -226,6 +226,7 @@ export const EN: Record<string, string> = {
   "f_path": "Path prefix",
   "f_secret": "Secret",
   "f_kind": "Backend type",
+  "f_protocol": "Protocol",
   "kind_clash": "Clash",
   "kind_honk": "Honk",
   "f_honk_token": "API token",

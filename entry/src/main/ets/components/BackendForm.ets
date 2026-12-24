@@ -10,6 +10,8 @@ export struct BackendForm {
   private store: Store = Store.get();
   @Param initial: Backend = new Backend('');
   @Param showCancel: boolean = false;
+  /** 1.5.20: wide (tablet/PC landscape) two-column layout; narrow keeps the single column */
+  @Param wide: boolean = false;
   @Event onSaved: () => void = () => {
   };
   @Event onCancel: () => void = () => {
@@ -136,32 +138,38 @@ export struct BackendForm {
     .alignItems(HorizontalAlign.Start)
   }
 
-  build() {
-    Column({ space: 10 }) {
-      Column() {
-        Text(t('f_kind')).fontSize(12).fontColor(this.store.palette().subtle)
-          .margin({ left: 4, bottom: 4 })
-        SegTabs({
-          pal: this.store.palette(),
-          items: [t('kind_clash'), t('kind_honk')],
-          selected: this.kind === 'honk' ? 1 : 0,
-          onSelect: (i: number) => {
-            const next = i === 1 ? 'honk' : 'clash';
-            if (next !== this.kind) {
-              this.kind = next;
-              // swap the untouched default port to the new kind's default
-              if (next === 'honk' && this.port === '9090') {
-                this.port = '9527';
-              } else if (next === 'clash' && this.port === '9527') {
-                this.port = '9090';
-              }
+  @Builder
+  kindSeg() {
+    Column() {
+      Text(t('f_kind')).fontSize(12).fontColor(this.store.palette().subtle)
+        .margin({ left: 4, bottom: 4 })
+      SegTabs({
+        pal: this.store.palette(),
+        items: [t('kind_clash'), t('kind_honk')],
+        selected: this.kind === 'honk' ? 1 : 0,
+        onSelect: (i: number) => {
+          const next = i === 1 ? 'honk' : 'clash';
+          if (next !== this.kind) {
+            this.kind = next;
+            // swap the untouched default port to the new kind's default
+            if (next === 'honk' && this.port === '9090') {
+              this.port = '9527';
+            } else if (next === 'clash' && this.port === '9527') {
+              this.port = '9090';
             }
           }
-        })
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+        }
+      })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
 
+  @Builder
+  protoSeg() {
+    Column() {
+      Text(t('f_protocol')).fontSize(12).fontColor(this.store.palette().subtle)
+        .margin({ left: 4, bottom: 4 })
       SegTabs({
         pal: this.store.palette(),
         items: ['http', 'https'],
@@ -170,6 +178,118 @@ export struct BackendForm {
           this.protocol = i === 1 ? 'https' : 'http';
         }
       })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  secretField() {
+    if (this.kind === 'honk' && this.honkAuth === 'token') {
+      this.field(t('f_honk_token'), this.secret, t('optional'), 2, false, (v: string) => {
+        this.secret = v;
+      })
+    } else {
+      this.field(t('f_secret'), this.secret, t('optional'), 2, false, (v: string) => {
+        this.secret = v;
+      })
+    }
+  }
+
+  @Builder
+  labelField() {
+    this.field(t('f_label'), this.label, t('optional'), 0, false, (v: string) => {
+      this.label = v;
+    })
+  }
+
+  @Builder
+  testButton() {
+    Button({ type: ButtonType.Capsule }) {
+      Row() {
+        if (this.busy) {
+          LoadingProgress().width(18).height(18).color(this.store.palette().text).margin({ right: 8 })
+        }
+        Text(t('test_conn')).fontSize(15).fontColor(this.store.palette().text).maxLines(1)
+      }
+    }
+    .width('100%')
+    .height(44)
+    .backgroundColor(this.store.palette().chip)
+    .onClick(() => {
+      if (this.busy || !this.validate()) {
+        return;
+      }
+      this.busy = true;
+      this.status = '';
+      this.store.probe(this.buildBackend()).then((v: string) => {
+        this.status = t('test_ok', v);
+        this.statusOk = true;
+      }).catch((e: Object) => {
+        this.status = '✗ ' + errMsg(e);
+        this.statusOk = false;
+      }).finally(() => {
+        this.busy = false;
+      });
+    })
+  }
+
+  @Builder
+  saveRow() {
+    Row({ space: 8 }) {
+      if (this.showCancel) {
+        Button(t('cancel'), { type: ButtonType.Capsule })
+          .layoutWeight(1)
+          .height(44)
+          .fontColor(this.store.palette().text)
+          .backgroundColor(this.store.palette().chip)
+          .onClick(() => {
+            this.onCancel();
+          })
+      }
+      Button(t('save_connect'), { type: ButtonType.Capsule })
+        .layoutWeight(1)
+        .height(44)
+        .fontColor(this.store.palette().onPrimary)
+        .backgroundColor(this.store.palette().primary)
+        .onClick(() => {
+          if (!this.validate()) {
+            return;
+          }
+          this.store.saveBackend(this.buildBackend(), true);
+          this.onSaved();
+        })
+    }
+    .width('100%')
+  }
+
+
+  build() {
+    Column({ space: 10 }) {
+      if (this.wide) {
+        Row({ space: 12 }) {
+          Column() {
+            this.kindSeg()
+          }
+          .layoutWeight(1)
+          Column() {
+            this.protoSeg()
+          }
+          .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Top)
+      } else {
+        this.kindSeg()
+        SegTabs({
+          pal: this.store.palette(),
+          items: ['http', 'https'],
+          selected: this.protocol === 'https' ? 1 : 0,
+          onSelect: (i: number) => {
+            this.protocol = i === 1 ? 'https' : 'http';
+          }
+        })
+      }
       Row({ space: 8 }) {
         Column() {
           this.field(t('f_host'), this.host, '127.0.0.1', 0, this.errField === 'host', (v: string) => {
@@ -185,11 +305,11 @@ export struct BackendForm {
             this.clearErr('port');
           })
         }
-        .width(110)
+        .width(this.wide ? 150 : 110)
       }
       .width('100%')
 
-      if (this.kind === 'clash') {
+      if (this.kind === 'clash' && !this.wide) {
         this.field(t('f_path'), this.path, t('optional'), 0, this.errField === 'path', (v: string) => {
           this.path = v;
           this.clearErr('path');
@@ -234,14 +354,44 @@ export struct BackendForm {
             this.secret = v;
           })
         }
-      } else {
-        this.field(t('f_secret'), this.secret, t('optional'), 2, false, (v: string) => {
-          this.secret = v;
-        })
+      } else if (!this.wide) {
+        this.secretField()
       }
-      this.field(t('f_label'), this.label, t('optional'), 0, false, (v: string) => {
-        this.label = v;
-      })
+      if (this.wide) {
+        if (this.kind === 'clash') {
+          Row({ space: 12 }) {
+            Column() {
+              this.field(t('f_path'), this.path, t('optional'), 0, this.errField === 'path', (v: string) => {
+                this.path = v;
+                this.clearErr('path');
+              })
+            }
+            .layoutWeight(1)
+            Column() {
+              this.secretField()
+            }
+            .layoutWeight(1)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
+        }
+        Row({ space: 12 }) {
+          Column() {
+            this.labelField()
+          }
+          .layoutWeight(1)
+          Column() {
+            // align the test button with the label input (label caption height + gap)
+            Blank().height(20)
+            this.testButton()
+          }
+          .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Top)
+      } else {
+        this.labelField()
+      }
 
       if (this.status.length > 0) {
         Text(this.status)
@@ -249,59 +399,10 @@ export struct BackendForm {
           .fontColor(this.statusOk ? this.store.palette().good : this.store.palette().bad)
       }
 
-      Button({ type: ButtonType.Capsule }) {
-        Row() {
-          if (this.busy) {
-            LoadingProgress().width(18).height(18).color(this.store.palette().text).margin({ right: 8 })
-          }
-          Text(t('test_conn')).fontSize(15).fontColor(this.store.palette().text).maxLines(1)
-        }
+      if (!this.wide) {
+        this.testButton()
       }
-      .width('100%')
-      .height(44)
-      .backgroundColor(this.store.palette().chip)
-      .onClick(() => {
-        if (this.busy || !this.validate()) {
-          return;
-        }
-        this.busy = true;
-        this.status = '';
-        this.store.probe(this.buildBackend()).then((v: string) => {
-          this.status = t('test_ok', v);
-          this.statusOk = true;
-        }).catch((e: Object) => {
-          this.status = '✗ ' + errMsg(e);
-          this.statusOk = false;
-        }).finally(() => {
-          this.busy = false;
-        });
-      })
-
-      Row({ space: 8 }) {
-        if (this.showCancel) {
-          Button(t('cancel'), { type: ButtonType.Capsule })
-            .layoutWeight(1)
-            .height(44)
-            .fontColor(this.store.palette().text)
-            .backgroundColor(this.store.palette().chip)
-            .onClick(() => {
-              this.onCancel();
-            })
-        }
-        Button(t('save_connect'), { type: ButtonType.Capsule })
-          .layoutWeight(1)
-          .height(44)
-          .fontColor(this.store.palette().onPrimary)
-          .backgroundColor(this.store.palette().primary)
-          .onClick(() => {
-            if (!this.validate()) {
-              return;
-            }
-            this.store.saveBackend(this.buildBackend(), true);
-            this.onSaved();
-          })
-      }
-      .width('100%')
+      this.saveRow()
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)

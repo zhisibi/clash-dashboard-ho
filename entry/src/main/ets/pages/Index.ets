@@ -57,6 +57,7 @@ struct Index {
   private promoDue: boolean = false;
   /** 1.5.17: backend-address prompt shown at most once per launch */
   private backendPromptShown: boolean = false;
+  @Local showBackendPrompt: boolean = false;
   @Local showCrash: boolean = false;
   @Local crashName: string = '';
   /** Light sweep position: -1 off the left edge, 1 off the right edge */
@@ -104,24 +105,9 @@ struct Index {
       return;
     }
     this.backendPromptShown = true;
-    this.getUIContext().showAlertDialog({
-      title: t('setup_prompt_title'),
-      message: t('setup_prompt_msg'),
-      autoCancel: true,
-      primaryButton: {
-        value: t('setup_prompt_later'),
-        action: () => {
-        }
-      },
-      secondaryButton: {
-        value: t('setup_prompt_go'),
-        action: () => {
-          this.store.openBackendSettings();
-        }
-      },
-      cancel: () => {
-      }
-    });
+    // 1.5.20: custom themed sheet instead of the system alert (which cannot follow the
+    // app theme and showed as flat dark grey against a pink theme, boss photo)
+    this.showBackendPrompt = true;
   }
 
   /** Bar distance from the bottom edge: close to the gesture indicator with ~8 vp gap */
@@ -280,6 +266,47 @@ struct Index {
         this.showPromo = false;
       }
     })
+  }
+
+  @Builder
+  backendPromptSheet() {
+    Column({ space: 12 }) {
+      Text(t('setup_prompt_title'))
+        .fontSize(20)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.store.palette().text)
+        .width('100%')
+      Text(t('setup_prompt_msg'))
+        .fontSize(15)
+        .lineHeight(22)
+        .fontColor(this.store.palette().subtle)
+        .width('100%')
+      Row({ space: 8 }) {
+        Button(t('setup_prompt_later'), { type: ButtonType.Capsule })
+          .layoutWeight(1)
+          .height(44)
+          .fontColor(this.store.palette().text)
+          .backgroundColor(this.store.palette().chip)
+          .onClick(() => {
+            this.showBackendPrompt = false;
+          })
+        Button(t('setup_prompt_go'), { type: ButtonType.Capsule })
+          .layoutWeight(1)
+          .height(44)
+          .fontColor(this.store.palette().onPrimary)
+          .backgroundColor(this.store.palette().primary)
+          .onClick(() => {
+            this.showBackendPrompt = false;
+            this.store.openBackendSettings();
+          })
+      }
+      .width('100%')
+      .margin({ top: 4 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(20)
+    .attributeModifier(Store.get().glass('card'))
   }
 
   collapsed(): boolean {
@@ -862,7 +889,7 @@ struct Index {
           }
 
           TabContent() {
-            SettingsView({ bottomPad: this.bottomPad(5) })
+            SettingsView({ bottomPad: this.bottomPad(5), wide: this.wide() })
           }
         }
         .width(this.contentW())
@@ -935,6 +962,24 @@ struct Index {
       ForEach([I18N.lang], (lang: string) => {
         this.rootContent()
       }, (lang: string) => 'lang_' + lang)
+      // 1.5.20: dedicated anchor for the backend prompt sheet (one modal binding per component)
+      Row()
+        .width(1)
+        .height(1)
+        .bindSheet($$this.showBackendPrompt, this.backendPromptSheet(), {
+          width: this.wide() ? 480 : undefined,
+          height: 250,
+          dragBar: true,
+          enableOutsideInteractive: false,
+          backgroundColor: this.store.palette().sheet,
+          blurStyle: this.store.sheetBlur(),
+          onWillDismiss: (action: DismissSheetAction) => {
+            action.dismiss();
+          },
+          onDisappear: () => {
+            this.showBackendPrompt = false;
+          }
+        })
     }
     .width('100%')
     .height('100%')
