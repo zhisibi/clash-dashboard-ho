@@ -2,9 +2,9 @@
 
 English · [简体中文](README.md)
 
-A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for the `external-controller` RESTful API of mihomo-compatible proxy cores. The UI follows Zashboard.
+A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for the `external-controller` RESTful API of mihomo-compatible backend cores. The UI follows Zashboard.
 
-> The app **does not contain a proxy core** and never starts a proxy service. It needs a backend that is already running (a core on your router or a LAN computer, or the external controller exposed by a proxy client on the phone).
+> The app **does not contain a proxy core** and never starts a proxy service. It needs a backend that is already running (a core on your router or a LAN computer, or the external controller exposed by a backend client on the phone).
 
 | Item | Value |
 | --- | --- |
@@ -17,12 +17,12 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 | UI languages | Simplified Chinese and English (Settings → Language, can follow the system) |
 
 ## What's new in 1.4.1
-- **Widgets are interactive now**: the desktop / minus-one-screen cards gain a mode segment (Rule / Global / Direct, current mode highlighted, modes the backend does not offer are hidden) and node switching - a dedicated Switch button on the wide card, tap-the-node-row on the compact one. Taps are executed by the form process directly against the backend (PATCH /configs for mode; the node button cycles the main selectable group to its next leaf node), the result is written back to the card at once, and failures show a one-line note on the card. A full node list cannot pop up on a form card (platform restriction), so cycling plus tap-to-open-the-app is the most complete in-card flow; when the app returns to the foreground it refetches config and proxies to line up with card actions.
+- **Widgets are interactive now**: the desktop / minus-one-screen cards gain a mode segment (Rule / Global / Direct, current mode highlighted, modes the backend does not offer are hidden) and line switching - a dedicated Switch button on the wide card, tap-the-line-row on the compact one. Taps are executed by the form process directly against the backend (PATCH /configs for mode; the line button cycles the main selectable group to its next leaf line), the result is written back to the card at once, and failures show a one-line note on the card. A full line list cannot pop up on a form card (platform restriction), so cycling plus tap-to-open-the-app is the most complete in-card flow; when the app returns to the foreground it refetches config and routing to line up with card actions.
 - Privacy policy bumped to version 4: card taps use the backend details saved on the device and talk only to your own backend; consent is asked again after upgrading.
 
 ## What's new in 1.4.0
-- **Egress check**: a new card on the Overview page checks - only when tapped, never automatically or in the background - this device's network exit IP, flag, country / region / city, ISP, request latency and check time; tap the IP to copy it. Data comes from ipwho.is, falling back to Cloudflare trace (IP + country code); plain HTTPS requests that never carry the backend address or secret. When device traffic goes through the proxy, this is the proxy egress.
-- **Desktop / minus-one-screen service widgets**: two sizes (2x4 wide, 2x2 compact) with a gradient tinted by the current accent, showing connection state and backend label, live up / down speeds, active connections, the current node, totals / memory, the latest egress location and the update time. While the app runs, data is pushed to the cards live; tap a card to open the app. When the app is not running, cards show the latest snapshot and refresh on the system's schedule. Card data comes from a snapshot the app writes to its on-device Preferences; the cards make no network requests and never see the backend secret.
+- **Egress check**: a new card on the Overview page checks - only when tapped, never automatically or in the background - this device's network exit IP, flag, country / region / city, ISP, request latency and check time; tap the IP to copy it. Data comes from ipwho.is, falling back to Cloudflare trace (IP + country code); plain HTTPS requests that never carry the backend address or secret. When device traffic goes through the backend, this is the backend egress.
+- **Desktop / minus-one-screen service widgets**: two sizes (2x4 wide, 2x2 compact) with a gradient tinted by the current accent, showing connection state and backend label, live up / down speeds, active connections, the current line, totals / memory, the latest egress location and the update time. While the app runs, data is pushed to the cards live; tap a card to open the app. When the app is not running, cards show the latest snapshot and refresh on the system's schedule. Card data comes from a snapshot the app writes to its on-device Preferences; the cards make no network requests and never see the backend secret.
 - Privacy policy bumped to version 3 (egress-check networking - on tap only, and the service sees the exit IP - plus the local widget snapshot), so consent is asked again after upgrading.
 
 ## What's new in 1.3.5
@@ -32,7 +32,7 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 - **Equal, smaller chart cards on the Overview page**: the live-speed and memory line-chart cards are now exactly the same height - the speed card's legends moved into its title row, both charts are 104 vp high, and card padding is slightly tighter; both cards are shorter than before.
 
 ## What's new in 1.3.3
-- **Security fixes (from the post-1.3.2 security review, mirrored on Android)**: stricter backend address validation - the host must be an IP or domain name; addresses containing @ / ? # or spaces are rejected (they would send the request, secret included, to a different server), and the path prefix rejects ? # and .. as well. The WebSocket secret now travels only in the Authorization header instead of a URL query parameter (which leaks into server / proxy logs). Using HTTP with a public address shows a warning in the form that the secret will be sent unencrypted.
+- **Security fixes (from the post-1.3.2 security review, mirrored on Android)**: stricter backend address validation - the host must be an IP or domain name; addresses containing @ / ? # or spaces are rejected (they would send the request, secret included, to a different server), and the path prefix rejects ? # and .. as well. The WebSocket secret now travels only in the Authorization header instead of a URL query parameter (which leaks into server / intermediary logs). Using HTTP with a public address shows a warning in the form that the secret will be sent unencrypted.
 
 ## What's new in 1.3.2
 - **Settings menus are all cards now**: on the settings home (first level) each section entry is its own card instead of sharing one big card; on every sub-page each item (switches, inputs, sliders, backend entries, custom blocks, crash-log entries) is its own card too, with 10 vp gaps - no more shared group card.
@@ -61,7 +61,7 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 - The privacy policy now covers the update check's network access; privacy policy version 2 (you'll be asked to agree again after upgrading).
 
 ## What's new in 1.2.6
-- Every latency-test button on the Proxies page now animates on press and keeps spinning until the test ends: the header "test all" and the group sheet's test button turn into a spinner, and while a whole group or provider is tested, each node's latency pill spins too.
+- Every latency-test button on the Routing page now animates on press and keeps spinning until the test ends: the header "test all" and the group sheet's test button turn into a spinner, and while a whole group or provider is tested, each line's latency pill spins too.
 
 ## What's new in 1.2.5
 - The contact at the end of the privacy policy and user agreement is now the developer's email: zhisibi@163.com.
@@ -72,8 +72,8 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 
 ## What's new in 1.2.3
 
-- Proxy-group sheet (subtitle "Selector · 5 nodes · now …"): the ⚡ latency-test button no longer sits under the system close button (X). The sheet hides the system close and shows ⚡ Test and ✕ Close side by side, each with a 48 vp touch target; dragging the sheet down still closes it. The connection-details sheet's **Close** button gets the same fix.
-- Node cards: the latency pill (e.g. 96, 241) no longer covers the node's current selection. The chip row takes the width left of the pill and the last chip ends in an ellipsis instead of running under it (Chinese and English UI).
+- Line-group sheet (subtitle "Selector · 5 lines · now …"): the ⚡ latency-test button no longer sits under the system close button (X). The sheet hides the system close and shows ⚡ Test and ✕ Close side by side, each with a 48 vp touch target; dragging the sheet down still closes it. The connection-details sheet's **Close** button gets the same fix.
+- Line cards: the latency pill (e.g. 96, 241) no longer covers the line's current selection. The chip row takes the width left of the pill and the last chip ends in an ellipsis instead of running under it (Chinese and English UI).
 - With frosted glass (or a wallpaper) on, the Privacy Policy / User Agreement opened from Settings → About was see-through: the About page and the bottom bar showed through the text. These pages now draw an opaque page-color base first, with the glass gradient or a strongly blurred, dimmed wallpaper only on top of it; they fully cover the bottom bar and block touches beneath. The back button has a 48 vp touch target.
 - Same class of problem fixed elsewhere: the consent screen shown again after withdrawing consent no longer has a black background when a wallpaper is set; the backend editor, crash-log sheet and accent-color popup are no longer translucent with a wallpaper and glass off; with glass on every sheet's base is at least 88% opaque over the system blur, so its text never mixes with the page beneath.
 
@@ -81,8 +81,8 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 
 - Fixes the AppGallery pre-listing check "scrolling to a boundary should give feedback" (flagged on the Settings page of a foldable, folded and unfolded):
   - Swiping between pages now bounces past the first page (Overview) and the last page (Settings).
-  - Every scrollable area (all six pages, every Settings sub-page, the consent and setup screens, the privacy policy / user agreement, the backend editor, the proxy-group sheet, connection details and crash logs) bounces at the top and bottom, even when the content is shorter than the screen.
-  - Empty, loading and error states on Proxies, Connections, Logs and Rules are now scrollable too, so they bounce and still support pull-to-refresh.
+  - Every scrollable area (all six pages, every Settings sub-page, the consent and setup screens, the privacy policy / user agreement, the backend editor, the line-group sheet, connection details and crash logs) bounces at the top and bottom, even when the content is shorter than the screen.
+  - Empty, loading and error states on Routing, Connections, Logs and Rules are now scrollable too, so they bounce and still support pull-to-refresh.
 
 ## What's new in 1.2.1
 
@@ -92,7 +92,7 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 ## What's new in 1.2.0
 
 - **English UI.** Settings → **Language** offers Follow system (default), 简体中文 and English. The choice is saved locally and applies **immediately, without a restart**.
-- Every screen is translated: Overview, Proxies, Rules / Rule Sets, Connections, Logs, all Settings pages, About, the backend form, the first-launch consent screen, crash logs, toasts, dialogs, empty and error states, units and relative times, accent color names, and the glass / light settings.
+- Every screen is translated: Overview, Routing, Rules / Rule Sets, Connections, Logs, all Settings pages, About, the backend form, the first-launch consent screen, crash logs, toasts, dialogs, empty and error states, units and relative times, accent color names, and the glass / light settings.
 - English versions of the [Privacy Policy](docs/privacy_en.md) and [User Agreement](docs/agreement_en.md), shown in the app when the UI is in English.
 - Layout tuned for longer English labels (short bottom-nav labels, auto-shrinking text, ellipsis instead of overlap).
 
@@ -103,8 +103,8 @@ See the Chinese README for the full changelog.
 | Page | Features |
 | --- | --- |
 | Overview | Live up/down speed, totals, active connections, memory, speed and memory charts, top hosts, quick mode switch |
-| Proxies | Group cards (1–3 per row), node selection, group / node latency tests, latency colors, sorting, regex search, hide unavailable nodes, GLOBAL and hidden groups, unpin, proxy providers (usage / expiry, update, health check) |
-| Rules | Rule list (virtual scrolling) with hit counts, enable / disable single rules, rule set updates, proxy chain and latency |
+| Routing | Group cards (1–3 per row), line selection, group / line latency tests, latency colors, sorting, regex search, hide unavailable lines, GLOBAL and hidden groups, unpin, line sources (usage / expiry, update, health check) |
+| Rules | Rule list (virtual scrolling) with hit counts, enable / disable single rules, rule set updates, line chain and latency |
 | Connections | Active / closed / all, regex search, source IP filter, 11 sort fields, compact mode, close one / filtered / all, details (copyable), pause |
 | Logs | Log level, type filter, regex search, pause, clear, newest-first toggle, copy, save as text file |
 | Settings | Language, backends and core maintenance, theme and accent color, frosted glass, immersive light, wallpaper, latency test options, retention, crash logs, About |

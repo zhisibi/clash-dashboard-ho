@@ -11,7 +11,7 @@ The Chinese version of this agreement (docs/agreement.md) is the governing versi
 
 The App is a control panel. Through the management API of a backend service that you deploy yourself (the RESTful external-controller API of mihomo-compatible backends, or the native API of the honk backend), it lets you view and manage the backend's status, route groups and routes, connections, logs, rules and parts of its configuration.
 
-The App contains no proxy core and provides no proxy servers, nodes, subscriptions or network acceleration, and it does not create proxy or VPN connections on your device. All of its features depend on the backend you configure. The nodes, policy groups, subscription and traffic information shown in the App all come from data returned by the backend you connect to; the App does not produce or provide any of that content.
+The App contains no proxy core and provides no proxy servers, nodes, subscriptions or network acceleration, and it does not create proxy or VPN connections on your device. All of its features depend on the backend you configure. The lines, policy groups, source and traffic information shown in the App all come from data returned by the backend you connect to; the App does not produce or provide any of that content.
 
 This app is a backend management tool, intended only to connect to and manage compatible core backends that you deploy yourself. This app does not provide any proxy service, server, node or subscription content. Please make sure you have the legal right to use the backends you connect to, and comply with the laws and regulations of your location.
 
