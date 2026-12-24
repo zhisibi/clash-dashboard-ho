@@ -12,7 +12,6 @@ import { FileUtil } from '../common/FileUtil';
 import { modeName } from '../common/Format';
 import { ConnStateCard, DropdownChip, HeaderStatus, SearchBox, SegTabs } from '../components/Widgets';
 import { Group, NumberRow, RowItem, SliderRow, SwitchRow } from '../components/SettingRows';
-import { BackendForm } from '../components/BackendForm';
 import { bothLangs, isEn, langOptionLabel, LANG_KEYS, systemLang, t } from '../common/I18n';
 import { NavLightSense } from '../common/NavLight';
 import { ReviewPrompt } from '../common/ReviewPrompt';
@@ -158,12 +157,6 @@ struct LanguagePage {
 @ComponentV2
 struct BackendPage {
   private store: Store = Store.get();
-  /** 1.5.20: wide window (tablet/PC landscape) -> wider editor sheet, two-column form */
-  @Param wide: boolean = false;
-  @Local editing: Backend = new Backend('');
-  @Local editingNew: boolean = true;
-  @Local showEditor: boolean = false;
-  @Local editorGen: number = 0;
 
   confirm(msg: string, action: () => void): void {
     this.getUIContext().showAlertDialog({
@@ -182,48 +175,9 @@ struct BackendPage {
     });
   }
 
+  /** 1.5.22: editor is a centred wrap-content dialog at the Index root (Store state) */
   openEditor(b: Backend, isNew: boolean): void {
-    this.editing = b;
-    this.editingNew = isNew;
-    this.editorGen++;
-    this.showEditor = true;
-  }
-
-  @Builder
-  editorSheet() {
-    Column() {
-      Text(this.editingNew ? t('add_backend') : t('edit_backend'))
-        .fontSize(20)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.store.palette().text)
-        .margin({ bottom: 12 })
-      Scroll() {
-        Column() {
-          ForEach([this.editorGen], (g: number) => {
-            BackendForm({
-              initial: this.editing,
-              showCancel: true,
-              wide: this.wide,
-              onSaved: () => {
-                this.showEditor = false;
-              },
-              onCancel: () => {
-                this.showEditor = false;
-              }
-            })
-          }, (g: number) => 'editor_' + g)
-        }
-      }
-      .layoutWeight(1)
-      .align(Alignment.Top)
-      .scrollBar(BarState.Off)
-      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-    }
-    .width('100%')
-    .height('100%')
-    .alignItems(HorizontalAlign.Start)
-    .padding(this.wide ? 24 : 18)
-    .attributeModifier(Store.get().glass('card'))
+    this.store.openBackendEditor(b, isNew);
   }
 
   /** 1.5.0: honk backends only show the maintenance ops they actually support */
@@ -442,23 +396,6 @@ struct BackendPage {
       }
     }
     .width('100%')
-    .bindSheet($$this.showEditor, this.editorSheet(), {
-      // 1.5.20: landscape sheet is a centred 620vp panel instead of a narrow strip;
-      // height capped so it never overflows a short landscape window (form scrolls inside)
-      width: this.wide ? 620 : undefined,
-      height: this.wide ? '92%' : SheetSize.LARGE,
-      dragBar: true,
-      enableOutsideInteractive: false,
-      onWillDismiss: (action: DismissSheetAction) => {
-        action.dismiss();
-      },
-      // 1.2.3: sheet color (opaque without glass, >= 0.88 over the blur with glass); card is translucent with a wallpaper
-      backgroundColor: this.store.palette().sheet,
-      blurStyle: this.store.sheetBlur(),
-      onDisappear: () => {
-        this.showEditor = false;
-      }
-    })
   }
 }
 
@@ -1283,7 +1220,6 @@ struct AboutPage {
 export struct SettingsView {
   private store: Store = Store.get();
   @Param bottomPad: number = 96;
-  @Param wide: boolean = false;
   @Local headerH: number = headerGuess(1);
   private sc: Scroller = new Scroller();
   @Local query: string = '';
@@ -1348,7 +1284,7 @@ export struct SettingsView {
           } else if (this.store.settingsPage === 'lang') {
             LanguagePage()
           } else if (this.store.settingsPage === 'backend') {
-            BackendPage({ wide: this.wide })
+            BackendPage()
           } else if (this.store.settingsPage === 'panel') {
             PanelPage()
           } else if (this.store.settingsPage === 'proxy') {

@@ -238,6 +238,14 @@ export class Store {
   @Trace honkPickGroup: string = '';
   /** Open settings sub-page: '' | lang | backend | panel | proxy | conn | crash | about */
   @Trace settingsPage: string = '';
+  // ----- backend editor dialog (1.5.22) -----
+  /** Add/Edit backend dialog open; rendered as a centred overlay at the Index root
+   *  (same pattern as the 1.5.21 backend-address prompt) so its height wraps the form */
+  @Trace backendEditorOpen: boolean = false;
+  @Trace backendEditorNew: boolean = true;
+  /** Bumped per open so the form is recreated with the target's values */
+  @Trace backendEditorGen: number = 0;
+  backendEditorTarget: Backend = new Backend('');
   /** 1.5.11: Ctrl+F bumps this; the current page's SearchBox focuses itself */
   @Trace searchFocusTick: number = 0;
 
@@ -956,6 +964,18 @@ export class Store {
       this.connRetryTimer = -1;
     }
     this.connRetryInSec = 0;
+  }
+
+  /** 1.5.22: open the Add/Edit backend dialog (target is a copy; saving writes through BackendForm) */
+  openBackendEditor(b: Backend, isNew: boolean): void {
+    this.backendEditorTarget = b;
+    this.backendEditorNew = isNew;
+    this.backendEditorGen++;
+    this.backendEditorOpen = true;
+  }
+
+  closeBackendEditor(): void {
+    this.backendEditorOpen = false;
   }
 
   /** 1.5.13: jump to Settings > Backend list (switch / edit entry from the failure card) */

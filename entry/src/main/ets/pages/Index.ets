@@ -10,6 +10,7 @@ import { RulesView } from '../views/RulesView';
 import { SettingsView, CrashDetail } from '../views/SettingsView';
 import { withAlpha } from '../common/Theme';
 import { LegalView } from '../components/LegalView';
+import { BackendForm } from '../components/BackendForm';
 import { GlassGradient, PageBackdrop } from '../components/PageBackdrop';
 import { I18N, t } from '../common/I18n';
 import { Motion } from '../common/Motion';
@@ -66,6 +67,10 @@ struct Index {
   @Local barWidth: number = 360;
   /** Root width, for the bar <-> round button width animation */
   @Local rootW: number = 0;
+  /** Root height, caps the backend editor dialog so it never overflows a short window */
+  @Local rootH: number = 0;
+  /** Measured backend form height; the editor dialog wraps it (capped, form scrolls) */
+  @Local editorFormH: number = 0;
   /** Target page of a running page animation (-1 = none), so the bar highlight follows right away */
   @Local navTarget: number = -1;
   /** 1.5.11: page id under the mouse in the right rail (-1 = none) */
@@ -137,6 +142,12 @@ struct Index {
 
   /** 1.5.11: hardware keyboard shortcuts (Ctrl+1..6 tabs, Ctrl+Tab cycle, Ctrl+F search, Esc back) */
   onHwKey(ev: KeyEvent): void {
+    // 1.5.22: Esc closes the backend editor dialog (same behaviour as the old sheet)
+    if (ev.type === KeyType.Down && this.store.backendEditorOpen && ev.keyCode === 2070) {
+      this.store.closeBackendEditor();
+      ev.stopPropagation();
+      return;
+    }
     // 1.5.21: Esc closes the backend prompt dialog (shown precisely when no backend exists)
     if (ev.type === KeyType.Down && this.showBackendPrompt && ev.keyCode === 2070) {
       this.showBackendPrompt = false;
@@ -337,12 +348,93 @@ struct Index {
     .height('100%')
   }
 
+  /** Scroll viewport height for the editor form: wraps the measured form, capped to the window */
+  editorScrollH(): number {
+    const cap = this.rootH > 0 ? Math.max(240, this.rootH * 0.92 - 96) : 560;
+    const want = this.editorFormH > 0 ? this.editorFormH : (this.wide() ? 420 : 560);
+    return Math.min(want, cap);
+  }
+
+  /**
+   * 1.5.22: Add/Edit backend as a centred wrap-content dialog (same pattern as the
+   * 1.5.21 backend-address prompt). The old bindSheet was 92% of the window height
+   * (LARGE on phones), leaving a large blank area under the form on tablet
+   * landscape (boss photo). Wide windows keep the 620vp two-column form, narrow
+   * windows the single column at 92% width; height wraps the form and only
+   * scrolls when the window is too short. The overlay is page layout, so the
+   * default keyboard avoidance (page moves up) keeps the focused field visible.
+   * Mask tap / Esc / back / cancel close, saving closes via onSaved.
+   */
+  @Builder
+  backendEditorDialog() {
+    Stack({ alignContent: Alignment.Center }) {
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor('rgba(0,0,0,0.35)')
+        .onClick(() => {
+          this.store.closeBackendEditor();
+        })
+      Column() {
+        Text(this.store.backendEditorNew ? t('add_backend') : t('edit_backend'))
+          .fontSize(20)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.store.palette().text)
+          .margin({ bottom: 12 })
+        Scroll() {
+          Column() {
+            ForEach([this.store.backendEditorGen], (g: number) => {
+              BackendForm({
+                initial: this.store.backendEditorTarget,
+                showCancel: true,
+                wide: this.wide(),
+                onSaved: () => {
+                  this.store.closeBackendEditor();
+                },
+                onCancel: () => {
+                  this.store.closeBackendEditor();
+                }
+              })
+            }, (g: number) => 'editor_' + g)
+          }
+          .width('100%')
+          .onAreaChange((o: Area, n: Area) => {
+            const h = Number(n.height);
+            if (h > 0 && Math.abs(h - this.editorFormH) > 1) {
+              this.editorFormH = h;
+            }
+          })
+        }
+        .width('100%')
+        .height(this.editorScrollH())
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      }
+      .width(this.wide() ? 620 : '92%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(this.wide() ? 24 : 18)
+      .backgroundColor(this.store.palette().sheet)
+      .borderRadius(24)
+      .shadow({ radius: 24, color: 'rgba(0,0,0,0.25)', offsetY: 8 })
+      .onClick(() => {
+        // consume taps so they do not reach the mask
+      })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
   collapsed(): boolean {
     // 1.3.0: with the nav bar immersive light sense on, the bar never collapses (MimiSSH rule)
     return !this.store.navLight && this.store.autoHideNav && this.store.navCollapsed;
   }
 
   onBackPress(): boolean | void {
+    if (this.store.backendEditorOpen) {
+      this.store.closeBackendEditor();
+      return true;
+    }
     if (this.store.legalDoc.length > 0) {
       this.store.legalDoc = '';
       return true;
@@ -917,7 +1009,7 @@ struct Index {
           }
 
           TabContent() {
-            SettingsView({ bottomPad: this.bottomPad(5), wide: this.wide() })
+            SettingsView({ bottomPad: this.bottomPad(5) })
           }
         }
         .width(this.contentW())
@@ -994,6 +1086,10 @@ struct Index {
       if (this.showBackendPrompt) {
         this.backendPromptDialog()
       }
+      // 1.5.22: centred wrap-content Add/Edit backend dialog (see backendEditorDialog)
+      if (this.store.backendEditorOpen) {
+        this.backendEditorDialog()
+      }
     }
     .width('100%')
     .height('100%')
@@ -1001,6 +1097,7 @@ struct Index {
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onAreaChange((o: Area, n: Area) => {
       this.rootW = Number(n.width);
+      this.rootH = Number(n.height);
     })
     .focusable(true)
     .onKeyEvent((ev: KeyEvent) => {
