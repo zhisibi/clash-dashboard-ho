@@ -137,6 +137,12 @@ struct Index {
 
   /** 1.5.11: hardware keyboard shortcuts (Ctrl+1..6 tabs, Ctrl+Tab cycle, Ctrl+F search, Esc back) */
   onHwKey(ev: KeyEvent): void {
+    // 1.5.21: Esc closes the backend prompt dialog (shown precisely when no backend exists)
+    if (ev.type === KeyType.Down && this.showBackendPrompt && ev.keyCode === 2070) {
+      this.showBackendPrompt = false;
+      ev.stopPropagation();
+      return;
+    }
     if (ev.type !== KeyType.Down || !this.store.privacyAgreed || this.store.backends.length === 0) {
       return;
     }
@@ -268,45 +274,67 @@ struct Index {
     })
   }
 
+  /**
+   * 1.5.21: centred wrap-content dialog instead of a bindSheet. The sheet's fixed
+   * height left a large blank area under the content on tablet (boss photo);
+   * an in-tree overlay sizes to its content and centres vertically, themed
+   * like the rest of the app. Mask tap / Esc closes (this launch only).
+   */
   @Builder
-  backendPromptSheet() {
-    Column({ space: 12 }) {
-      Text(t('setup_prompt_title'))
-        .fontSize(20)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.store.palette().text)
+  backendPromptDialog() {
+    Stack({ alignContent: Alignment.Center }) {
+      Column()
         .width('100%')
-      Text(t('setup_prompt_msg'))
-        .fontSize(15)
-        .lineHeight(22)
-        .fontColor(this.store.palette().subtle)
-        .width('100%')
-      Row({ space: 8 }) {
-        Button(t('setup_prompt_later'), { type: ButtonType.Capsule })
-          .layoutWeight(1)
-          .height(44)
+        .height('100%')
+        .backgroundColor('rgba(0,0,0,0.35)')
+        .onClick(() => {
+          this.showBackendPrompt = false;
+        })
+      Column({ space: 12 }) {
+        Text(t('setup_prompt_title'))
+          .fontSize(20)
+          .fontWeight(FontWeight.Medium)
           .fontColor(this.store.palette().text)
-          .backgroundColor(this.store.palette().chip)
-          .onClick(() => {
-            this.showBackendPrompt = false;
-          })
-        Button(t('setup_prompt_go'), { type: ButtonType.Capsule })
-          .layoutWeight(1)
-          .height(44)
-          .fontColor(this.store.palette().onPrimary)
-          .backgroundColor(this.store.palette().primary)
-          .onClick(() => {
-            this.showBackendPrompt = false;
-            this.store.openBackendSettings();
-          })
+          .width('100%')
+        Text(t('setup_prompt_msg'))
+          .fontSize(15)
+          .lineHeight(22)
+          .fontColor(this.store.palette().subtle)
+          .width('100%')
+        Row({ space: 8 }) {
+          Button(t('setup_prompt_later'), { type: ButtonType.Capsule })
+            .layoutWeight(1)
+            .height(44)
+            .fontColor(this.store.palette().text)
+            .backgroundColor(this.store.palette().chip)
+            .onClick(() => {
+              this.showBackendPrompt = false;
+            })
+          Button(t('setup_prompt_go'), { type: ButtonType.Capsule })
+            .layoutWeight(1)
+            .height(44)
+            .fontColor(this.store.palette().onPrimary)
+            .backgroundColor(this.store.palette().primary)
+            .onClick(() => {
+              this.showBackendPrompt = false;
+              this.store.openBackendSettings();
+            })
+        }
+        .width('100%')
+        .margin({ top: 4 })
       }
-      .width('100%')
-      .margin({ top: 4 })
+      .width(this.wide() ? 480 : '92%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(20)
+      .backgroundColor(this.store.palette().sheet)
+      .borderRadius(24)
+      .shadow({ radius: 24, color: 'rgba(0,0,0,0.25)', offsetY: 8 })
+      .onClick(() => {
+        // consume taps so they do not reach the mask
+      })
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
-    .padding(20)
-    .attributeModifier(Store.get().glass('card'))
+    .height('100%')
   }
 
   collapsed(): boolean {
@@ -962,24 +990,10 @@ struct Index {
       ForEach([I18N.lang], (lang: string) => {
         this.rootContent()
       }, (lang: string) => 'lang_' + lang)
-      // 1.5.20: dedicated anchor for the backend prompt sheet (one modal binding per component)
-      Row()
-        .width(1)
-        .height(1)
-        .bindSheet($$this.showBackendPrompt, this.backendPromptSheet(), {
-          width: this.wide() ? 480 : undefined,
-          height: 250,
-          dragBar: true,
-          enableOutsideInteractive: false,
-          backgroundColor: this.store.palette().sheet,
-          blurStyle: this.store.sheetBlur(),
-          onWillDismiss: (action: DismissSheetAction) => {
-            action.dismiss();
-          },
-          onDisappear: () => {
-            this.showBackendPrompt = false;
-          }
-        })
+      // 1.5.21: centred wrap-content backend prompt dialog (see backendPromptDialog)
+      if (this.showBackendPrompt) {
+        this.backendPromptDialog()
+      }
     }
     .width('100%')
     .height('100%')
