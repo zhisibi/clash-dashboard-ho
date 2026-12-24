@@ -313,6 +313,12 @@ export class Store {
     this.lightSweep = p.bool('light_sweep', true);
     this.autoHideNav = p.bool('auto_hide_nav', true);
     this.navLight = p.bool('nav_light', true);
+    // 1.5.24: the two switches are mutually exclusive (nav light pins the bar, so with both
+    // on auto-hide silently never worked - boss report). Stored both-on resolves in favour
+    // of auto-hide; toggling either switch on turns the other off (setAutoHideNav/setNavLight).
+    if (this.autoHideNav && this.navLight) {
+      this.navLight = false;
+    }
     if (this.navLight) {
       this.navCollapsed = false;
     }
@@ -638,6 +644,10 @@ export class Store {
   // ================= auto-hide bottom nav bar =================
   setAutoHideNav(on: boolean): void {
     this.autoHideNav = on;
+    if (on) {
+      // 1.5.24: mutually exclusive with nav light, which pins the bar (see loadPrefs)
+      this.navLight = false;
+    }
     this.savePrefs();
     if (!on) {
       this.expandNav();
@@ -650,6 +660,10 @@ export class Store {
    */
   setNavLight(on: boolean): void {
     this.navLight = on;
+    if (on) {
+      // 1.5.24: mutually exclusive with auto-hide (see loadPrefs)
+      this.autoHideNav = false;
+    }
     this.savePrefs();
     if (on) {
       this.expandNav();
