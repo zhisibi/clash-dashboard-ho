@@ -1,7 +1,5 @@
 import { Store } from '../common/Store';
-import { Backend } from '../common/Models';
 import { CrashLog } from '../common/CrashLog';
-import { BackendForm } from '../components/BackendForm';
 import { OverviewView } from '../views/OverviewView';
 import { ProxiesView } from '../views/ProxiesView';
 import { ConnectionsView } from '../views/ConnectionsView';
@@ -57,6 +55,8 @@ struct Index {
   private promo: MimiSshPromo = MimiSshPromo.get();
   @Local showPromo: boolean = false;
   private promoDue: boolean = false;
+  /** 1.5.17: backend-address prompt shown at most once per launch */
+  private backendPromptShown: boolean = false;
   @Local showCrash: boolean = false;
   @Local crashName: string = '';
   /** Light sweep position: -1 off the left edge, 1 off the right edge */
@@ -87,6 +87,41 @@ struct Index {
         this.promptCrash();
       }, 600);
     }
+    // 1.5.17: already consented but no backend yet -> land on Overview and prompt for the address
+    setTimeout(() => {
+      this.maybePromptBackend();
+    }, 800);
+  }
+
+  /**
+   * 1.5.17: after consent the app lands on the Overview page; when no backend is configured yet,
+   * prompt once per launch to set the backend address. Configured users never see it; closing it
+   * only silences this launch, the next launch prompts again while still unconfigured.
+   */
+  maybePromptBackend(): void {
+    if (this.backendPromptShown || !this.store.privacyAgreed || this.store.backends.length > 0 ||
+      this.store.tab !== 0) {
+      return;
+    }
+    this.backendPromptShown = true;
+    this.getUIContext().showAlertDialog({
+      title: t('setup_prompt_title'),
+      message: t('setup_prompt_msg'),
+      autoCancel: true,
+      primaryButton: {
+        value: t('setup_prompt_later'),
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: t('setup_prompt_go'),
+        action: () => {
+          this.store.openBackendSettings();
+        }
+      },
+      cancel: () => {
+      }
+    });
   }
 
   /** Bar distance from the bottom edge: close to the gesture indicator with ~8 vp gap */
@@ -436,6 +471,10 @@ struct Index {
           .backgroundColor(this.store.palette().primary)
           .onClick(() => {
             this.store.agreePrivacy();
+            this.store.tab = 0;
+            setTimeout(() => {
+              this.maybePromptBackend();
+            }, 600);
           })
       }
       .width('100%')
@@ -459,41 +498,6 @@ struct Index {
     .width('100%')
     .alignItems(VerticalAlign.Top)
     .margin({ top: 2, bottom: 2 })
-  }
-
-  @Builder
-  setupScreen() {
-    Scroll() {
-      Column() {
-        Blank().height(40)
-        SymbolGlyph($r('sys.symbol.paperplane')).fontSize(56).fontColor([this.store.palette().accentUi])
-        Text(t('setup_title'))
-          .fontSize(26)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.store.palette().text)
-          .margin({ top: 16 })
-        Text(t('setup_desc'))
-          .fontSize(14)
-          .fontColor(this.store.palette().subtle)
-          .margin({ top: 6, bottom: 24 })
-        Column() {
-          BackendForm({ initial: new Backend(this.store.newBackendId()) })
-        }
-        .width('100%')
-        .padding(16)
-        .borderRadius(18)
-        .attributeModifier(Store.get().glass('card'))
-      }
-      .width('100%')
-      .constraintSize({ maxWidth: 640 })
-      .alignItems(HorizontalAlign.Start)
-      .padding({ left: 20, right: 20, top: this.store.safeTop + 20, bottom: this.store.safeBottom + 20 })
-    }
-    .width('100%')
-    .height('100%')
-    .align(Alignment.Top)
-    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-    .backgroundColor(this.store.palette().bg)
   }
 
   /**
@@ -797,9 +801,9 @@ struct Index {
       }
       if (!this.store.privacyAgreed) {
         this.consentScreen()
-      } else if (this.store.backends.length === 0) {
-        this.setupScreen()
       } else {
+        // 1.5.17: consent lands on the main UI (Overview, tab 0) even with no backend configured;
+        // maybePromptBackend() then guides the user to set the backend address
         if (this.store.wallpaperPath.length > 0 && !this.store.isBlack()) {
           Image(this.store.wallpaperSrc())
             .width('100%')
