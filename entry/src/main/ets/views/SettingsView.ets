@@ -1220,6 +1220,25 @@ struct AboutPage {
       .width('100%')
       .margin({ top: 14 })
 
+      // 1.5.19: prominent disclaimer card (boss; also stated in the legal texts)
+      Column({ space: 8 }) {
+        Text(t('disclaimer_title'))
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.store.palette().text)
+          .width('100%')
+        Text(t('disclaimer_body'))
+          .fontSize(13)
+          .lineHeight(19)
+          .fontColor(this.store.palette().subtle)
+          .width('100%')
+      }
+      .width('100%')
+      .padding(16)
+      .borderRadius(18)
+      .attributeModifier(Store.get().glass('card'))
+      .margin({ top: 14 })
+
       Group({ pal: this.store.palette(), title: t('legal') }) {
         RowItem({
           pal: this.store.palette(), title: t('privacy_policy'), clickable: true, onTap: () => {

@@ -544,5 +544,7 @@ export const ZH: Record<string, string> = {
   "mimissh_download": "去应用市场下载",
   "mimissh_rate": "去评价",
   "mimissh_open_web": "没能打开应用市场，已为你打开官网下载页",
-  "mimissh_open_failed": "没能打开应用市场和官网，请在应用市场搜索「咪咪SSH」"
+  "mimissh_open_failed": "没能打开应用市场和官网，请在应用市场搜索「咪咪SSH」",
+  "disclaimer_title": "免责声明",
+  "disclaimer_body": "本应用仅用于管理用户自有或获授权的局域网设备，不提供任何代理服务、服务器、节点或订阅内容，不建立 VPN 连接。用户应确保其后端服务与使用方式符合当地法律法规。"
 };

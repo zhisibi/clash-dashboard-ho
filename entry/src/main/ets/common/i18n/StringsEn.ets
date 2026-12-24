@@ -544,5 +544,7 @@ export const EN: Record<string, string> = {
   "mimissh_download": "Download on AppGallery",
   "mimissh_rate": "Rate it",
   "mimissh_open_web": "Couldn't open AppGallery, so we opened the official download page instead",
-  "mimissh_open_failed": "Couldn't open AppGallery or the website - please search for MimiSSH in AppGallery"
+  "mimissh_open_failed": "Couldn't open AppGallery or the website - please search for MimiSSH in AppGallery",
+  "disclaimer_title": "Disclaimer",
+  "disclaimer_body": "This app is only for managing LAN devices that you own or are authorized to manage. It does not provide any proxy service, server, node or subscription content, and does not establish a VPN connection. You are responsible for ensuring that your backend services and how you use them comply with local laws and regulations."
 };
