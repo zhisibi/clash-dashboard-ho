@@ -20,6 +20,8 @@ import { BarBackdropMod, BarGlassMod, GLASS_LABEL_DARK, GLASS_LABEL_SHADOW_DARK,
   GlassRimMod, NavLightSense } from '../common/NavLight';
 import { ReviewPrompt } from '../common/ReviewPrompt';
 import { ReviewCard } from '../components/ReviewCard';
+import { MimiSshPromo } from '../common/MimiSshPromo';
+import { MimiSshPromoSheet } from '../components/MimiSshPromoSheet';
 import { RAIL_W, contentWidth, isWide, shortcutAction } from '../common/WideLogic';
 
 class TabDef {
@@ -52,6 +54,9 @@ const DOT: number = 56;
 struct Index {
   private store: Store = Store.get();
   private review: ReviewPrompt = ReviewPrompt.get();
+  private promo: MimiSshPromo = MimiSshPromo.get();
+  @Local showPromo: boolean = false;
+  private promoDue: boolean = false;
   @Local showCrash: boolean = false;
   @Local crashName: string = '';
   /** Light sweep position: -1 off the left edge, 1 off the right edge */
@@ -72,6 +77,11 @@ struct Index {
     setTimeout(() => {
       this.review.consider(this.store.connState === 'connecting');
     }, 2500);
+    // 1.5.16: one-time delayed recommendation popup (3 days + 3 launches, Overview only)
+    this.promoDue = this.promo.noteLaunchAndCheckDue();
+    setTimeout(() => {
+      this.maybeShowPromo();
+    }, 3000);
     if (this.store.crashPrompt) {
       setTimeout(() => {
         this.promptCrash();
@@ -217,6 +227,24 @@ struct Index {
     }
     // Swiping to another page expands an auto-hidden bar again
     this.store.expandNav();
+    this.maybeShowPromo();
+  }
+
+  /** 1.5.16: show the one-time recommendation popup only on the Overview page */
+  maybeShowPromo(): void {
+    if (this.promoDue && !this.showPromo && this.store.tab === 0 && this.store.privacyAgreed &&
+      this.store.backends.length > 0) {
+      this.showPromo = true;
+    }
+  }
+
+  @Builder
+  promoSheet() {
+    MimiSshPromoSheet({
+      onClose: () => {
+        this.showPromo = false;
+      }
+    })
   }
 
   collapsed(): boolean {
@@ -927,6 +955,22 @@ struct Index {
       },
       onDisappear: () => {
         this.showCrash = false;
+      }
+    })
+    // 1.5.16: one-time recommendation popup; mask tap / Esc also counts as closed forever
+    .bindSheet($$this.showPromo, this.promoSheet(), {
+      height: SheetSize.MEDIUM,
+      dragBar: true,
+      enableOutsideInteractive: false,
+      backgroundColor: this.store.palette().sheet,
+      blurStyle: this.store.sheetBlur(),
+      onWillDismiss: (action: DismissSheetAction) => {
+        this.promo.markDone();
+        this.promoDue = false;
+        action.dismiss();
+      },
+      onDisappear: () => {
+        this.showPromo = false;
       }
     })
   }

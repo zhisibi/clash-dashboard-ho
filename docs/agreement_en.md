@@ -1,6 +1,6 @@
 # Mimi Panel User Agreement
 
-Last updated: November 18, 2026
+Last updated: December 24, 2026
 Effective: November 18, 2026
 
 Welcome to Mimi Panel ("the App"), provided by the developer Zhang Shibo ("we" or "us"). Please read this agreement carefully before using the App. By tapping "Agree" or using the App, you confirm that you have read and accept this agreement and the Mimi Panel Privacy Policy.
@@ -9,7 +9,7 @@ The Chinese version of this agreement (docs/agreement.md) is the governing versi
 
 ## 1. The service and its positioning
 
-The App is a control panel. Through the management API of a proxy core that you deploy yourself (the RESTful external-controller API of mihomo-compatible cores, or the native API of the honk core), it lets you view and manage the core's status, proxy groups and nodes, connections, logs, rules and parts of its configuration.
+The App is a control panel. Through the management API of a backend service that you deploy yourself (the RESTful external-controller API of mihomo-compatible backends, or the native API of the honk backend), it lets you view and manage the backend's status, route groups and routes, connections, logs, rules and parts of its configuration.
 
 The App contains no proxy core and provides no proxy servers, nodes, subscriptions or network acceleration, and it does not create proxy or VPN connections on your device. All of its features depend on the backend you configure. The nodes, policy groups, subscription and traffic information shown in the App all come from data returned by the backend you connect to; the App does not produce or provide any of that content.
 
@@ -19,9 +19,9 @@ This app is a backend management tool, intended only to connect to and manage co
 
 - Connect only to backends that you own or are expressly authorized to manage. Do not connect to, probe or operate other people's backends.
 - Comply with the laws and regulations of the People's Republic of China and the applicable laws of your location. Do not use the App or the backends it manages for any illegal activity, including but not limited to circumventing national network regulation, infringing the lawful rights of others, disseminating unlawful information or carrying out network attacks.
-- You bear sole responsibility for the origin of the backends you connect to and for the legality of the nodes and subscription content those backends provide. The legality of a backend and its content is unrelated to the App; the App cannot and does not review or endorse backend content.
+- You bear sole responsibility for the origin of the backends you connect to and for the legality of the route and source content those backends provide. The legality of a backend and its content is unrelated to the App; the App cannot and does not review or endorse backend content.
 - Keep backend addresses and access secrets safe. Consequences arising from poor custody or voluntary disclosure of a secret, or from a backend you connect to being intruded upon or controlled by others, are borne by you.
-- Actions you take on a backend through the App (such as switching nodes, changing configuration, closing connections, or restarting or upgrading the core) are your own decisions, and you bear their consequences.
+- Actions you take on a backend through the App (such as switching routes, changing configuration, closing connections, or restarting or upgrading the core) are your own decisions, and you bear their consequences.
 
 ## 3. Third-party services
 

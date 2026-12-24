@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.zhisibi.mimipanel",
     "vendor": "zhisibi",
-    "versionCode": 1061500,
-    "versionName": "1.5.15",
+    "versionCode": 1061600,
+    "versionName": "1.5.16",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }

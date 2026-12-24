@@ -4,8 +4,6 @@ import { ProxyItem, Traffic } from '../common/Models';
 import { fmtBytes, fmtSpeed, modeName } from '../common/Format';
 import { ConnStateCard, HeaderStatus, Legend, LineChart, RoundIconButton, SegTabs } from '../components/Widgets';
 import { PullRefresh } from '../components/PullRefresh';
-import { MimiSshCard } from '../components/MimiSshCard';
-import { MimiSshPromo } from '../common/MimiSshPromo';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
 import { t } from '../common/I18n';
 
@@ -101,7 +99,6 @@ struct BgStat {
 @ComponentV2({ freezeWhenInactive: true })
 export struct OverviewView {
   private store: Store = Store.get();
-  private promo: MimiSshPromo = MimiSshPromo.get();
   @Param bottomPad: number = 96;
   @Local headerH: number = headerGuess(1);
   private sc: Scroller = new Scroller();
@@ -144,10 +141,6 @@ export struct OverviewView {
       PullRefresh({ topInset: this.headerH, page: 'overview' }) {
         Scroll(this.sc) {
           Column({ space: 12 }) {
-            // 1.5.10: MimiSSH invite card (dismissible, remembered; permanent entry in Settings > About)
-            if (!this.promo.dismissed) {
-              MimiSshCard({ dismissible: true })
-            }
             // 1.5.13: not-connected card (renders nothing while connected)
             ConnStateCard({ pal: this.store.palette() })
             // quick mode switch

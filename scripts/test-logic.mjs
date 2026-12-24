@@ -7,7 +7,7 @@ import { pathToFileURL } from 'url';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mimipanel-logic-'));
-for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models', 'ConnErrorLogic']) {
+for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models', 'ConnErrorLogic', 'PromoLogic']) {
   fs.copyFileSync(path.join(root, 'entry/src/main/ets/common', f + '.ets'), path.join(tmp, f + '.ts'));
 }
 const mot = await import(pathToFileURL(path.join(tmp, 'MotionLogic.ts')).href);
@@ -17,6 +17,7 @@ const dae = await import(pathToFileURL(path.join(tmp, 'DaeMode.ts')).href);
 const wide = await import(pathToFileURL(path.join(tmp, 'WideLogic.ts')).href);
 const mod = await import(pathToFileURL(path.join(tmp, 'Models.ts')).href);
 const cerr = await import(pathToFileURL(path.join(tmp, 'ConnErrorLogic.ts')).href);
+const promo = await import(pathToFileURL(path.join(tmp, 'PromoLogic.ts')).href);
 let failed = 0, passed = 0;
 const eq = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -163,6 +164,14 @@ eq('cerr http 500', cerr.classifyConnError(0, 500, 'boom'), 'http');
 eq('cerr unknown', cerr.classifyConnError(0, 0, 'something odd'), 'unknown');
 eq('cerr reason key', cerr.connReasonKey('unreachable'), 'conn_reason_unreachable');
 eq('cerr reason key fallback', cerr.connReasonKey(''), 'conn_reason_unknown');
+
+// ---- promo (1.5.16 one-time delayed recommendation popup)
+eq('promo first launch never', promo.promoDue(T0, 1, false, T0), false);
+eq('promo not yet 3 days', promo.promoDue(T0, 5, false, T0 + 2 * DAY), false);
+eq('promo not yet 3 launches', promo.promoDue(T0, 2, false, T0 + 5 * DAY), false);
+eq('promo due at 3 days + 3 launches', promo.promoDue(T0, 3, false, T0 + 3 * DAY), true);
+eq('promo done never again', promo.promoDue(T0, 9, true, T0 + 30 * DAY), false);
+eq('promo unrecorded never', promo.promoDue(0, 9, false, T0 + 30 * DAY), false);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

@@ -2,16 +2,16 @@
 
 [English](README_en.md) · 简体中文
 
-用 **ArkTS + ArkUI（Stage 模型）** 编写的 HarmonyOS 原生管理面板，适用于与 mihomo 兼容的代理内核所提供的 `external-controller` RESTful API。
+用 **ArkTS + ArkUI（Stage 模型）** 编写的 HarmonyOS 原生管理面板，适用于与 mihomo 兼容的后端服务所提供的 `external-controller` RESTful API。
 功能与安卓 Kotlin/Compose 版 v1.1.2 对齐，界面参照 Zashboard。
 
-> App 本身**不包含代理内核**，也不会启动代理服务，需要配合已在运行的后端使用（例如路由器或局域网电脑上的内核，或手机上的代理客户端开放的外部控制器）。
+> App 本身**不包含后端服务**，也不会启动任何网络服务，需要配合已在运行的后端使用（例如路由器或局域网电脑上的后端服务开放的外部控制器）。
 
 | 项目 | 值 |
 | --- | --- |
 | 应用名 | 咪咪面板（英文 Mimi Panel） |
 | bundleName | `com.zhisibi.mimipanel`（**唯一的修改位置：`AppScope/app.json5` 的 `bundleName`**，必须与 AppGallery Connect 中创建的应用包名一致） |
-| 版本 | 1.5.15（versionCode 1061500） |
+| 版本 | 1.5.16（versionCode 1061600） |
 | 最低系统 | HarmonyOS 6.0（`compatibleSdkVersion: "6.0.0(20)"`） |
 | 目标系统 | HarmonyOS 7（`targetSdkVersion: "26.0.0"`，API 26） |
 | 开发工具 | DevEco Studio 26.0.0 Release（26.0.0.821）或同版本 Command Line Tools |
@@ -19,6 +19,11 @@
 | 界面语言 | 简体中文、English（设置 → 语言，可跟随系统） |
 
 ## 更新日志
+
+### 1.5.16
+- **审核整改：首页推荐平铺移除**：概览页（clash 与 honk）顶部不再平铺咪咪SSH 邀请卡；设置 → 关于的推荐卡改为默认折叠、标题明确标注「推荐应用」，点开才看全文与下载按钮
+- **推荐改为延迟一次性弹窗**：安装/升级满 3 天且启动满 3 次后，概览页弹一次标注「推荐应用」的介绍弹窗（含下载/评价/关闭），关闭或点过任一按钮后永不再弹；首次启动不弹，记录只存本机
+- **全 App 文案中性化**：界面与法律文本中的「代理/节点/订阅」改为「路由/线路/来源」等中性表述（法律文本中「不提供代理服务、服务器、节点或订阅内容」的否定声明保留）；隐私政策升第 8 版与官网对齐，补推荐应用披露
 
 ### 1.5.15
 - **关于页开发者行去掉仓库/个人主页链接**：设置 → 关于的开发者行只显示开发者姓名，不再显示 GitHub 仓库/个人主页地址；其余行（版本、反馈群、评价、推荐卡、法律）不变

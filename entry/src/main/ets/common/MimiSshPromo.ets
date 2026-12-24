@@ -1,10 +1,10 @@
 /**
  * Cross-promotion for MimiSSH (1.5.10): the same developer's SSH terminal.
  *
- * Two entry points share this state: a dismissible invite card at the top of the Overview
- * (clash and honk) and a permanent card in Settings > About. Dismissing the overview card
- * is remembered in the local Preferences (key mimissh.inviteDismissed) and it never comes
- * back; the About card always stays. No data is collected and no permission is added: the
+ * Two entry points share this state (1.5.16, AppGallery review): a one-time delayed
+ * popup on the Overview page (due only after 3 days and 3 launches, see PromoLogic;
+ * closing it or tapping any button records mimissh.promoDone and it never shows again)
+ * and a permanent collapsed card in Settings > About, labelled "推荐应用". No data is collected and no permission is added: the
  * only outward action is opening a link the user tapped (AppGallery detail page of
  * com.catssh.zhisibi first, the official website as fallback), the same openLink pattern
  * the 1.3.0 review prompt already uses for this app's own listing.
@@ -12,13 +12,16 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Store } from './Store';
+import { promoDue } from './PromoLogic';
 
 /** AppGallery detail page of MimiSSH (bundleName com.catssh.zhisibi) */
 export const MIMISSH_STORE_URL: string = 'https://appgallery.huawei.com/app/detail?id=com.catssh.zhisibi';
 /** Official website fallback when the store link cannot be opened */
 export const MIMISSH_WEB_URL: string = 'https://aimm.886423.xyz/mimissh/';
 
-const K_DISMISSED: string = 'mimissh.inviteDismissed';
+const K_FIRST_SEEN: string = 'mimissh.promoFirstSeen';
+const K_LAUNCHES: string = 'mimissh.promoLaunches';
+const K_DONE: string = 'mimissh.promoDone';
 
 /** open() result codes */
 export const PROMO_OPEN_STORE: number = 0;
@@ -41,10 +44,12 @@ export class MimiSshPromo {
     return MimiSshPromo.inst;
   }
 
-  /** Whether the user closed the overview invite card (persisted; the About card ignores this) */
-  @Trace dismissed: boolean = false;
-
+  /** Whether the one-time popup already ran its course (persisted; About card ignores this) */
+  @Trace done: boolean = false;
+  private firstSeenMs: number = 0;
+  private launches: number = 0;
   private loaded: boolean = false;
+  private launchCounted: boolean = false;
 
   private load(): void {
     if (this.loaded) {
@@ -55,18 +60,45 @@ export class MimiSshPromo {
       return;
     }
     this.loaded = true;
-    this.dismissed = p.bool(K_DISMISSED, false);
-    logI('loaded, dismissed=' + this.dismissed);
+    this.done = p.bool(K_DONE, false);
+    this.firstSeenMs = p.num(K_FIRST_SEEN, 0);
+    this.launches = p.num(K_LAUNCHES, 0);
+    logI('loaded, done=' + this.done + ' launches=' + this.launches);
   }
 
-  /** Close the overview invite card for good (the permanent About entry stays). */
-  dismiss(): void {
-    this.dismissed = true;
+  /**
+   * Record this launch (once per process): stamps the first-seen time on the very
+   * first launch after install/upgrade and bumps the launch counter. Returns whether
+   * the one-time popup is due now (3 days + 3 launches, never on first launch).
+   */
+  noteLaunchAndCheckDue(): boolean {
+    this.load();
+    const p = Store.get().prefs;
+    if (p === null) {
+      return false;
+    }
+    if (!this.launchCounted) {
+      this.launchCounted = true;
+      if (this.firstSeenMs <= 0) {
+        this.firstSeenMs = Date.now();
+        p.put(K_FIRST_SEEN, this.firstSeenMs);
+      }
+      this.launches += 1;
+      p.put(K_LAUNCHES, this.launches);
+    }
+    const due = promoDue(this.firstSeenMs, this.launches, this.done, Date.now());
+    logI('launch ' + this.launches + ', due=' + due);
+    return due;
+  }
+
+  /** Popup closed or any button tapped: never show it again (About entry stays). */
+  markDone(): void {
+    this.done = true;
     const p = Store.get().prefs;
     if (p !== null) {
-      p.put(K_DISMISSED, true);
+      p.put(K_DONE, true);
     }
-    logI('overview invite dismissed');
+    logI('popup done, never again');
   }
 
   /**

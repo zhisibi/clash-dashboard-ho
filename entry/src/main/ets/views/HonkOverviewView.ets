@@ -4,8 +4,6 @@ import { JObj, Traffic, asNum, asStr, jArr, jGet, jNum, jObj, jStr, parseIsoMill
 import { fmtBytes, fmtClock, fmtDuration, fmtMsInt, fmtSpeed } from '../common/Format';
 import { ConnStateCard, HeaderStatus, Legend, LineChart, SegTabs } from '../components/Widgets';
 import { GlassHeader, headerGuess } from '../components/GlassHeader';
-import { MimiSshCard } from '../components/MimiSshCard';
-import { MimiSshPromo } from '../common/MimiSshPromo';
 import { HonkCoreApi } from '../common/HonkCoreApi';
 import { errMsg } from '../common/CoreApi';
 import { t } from '../common/I18n';
@@ -63,7 +61,6 @@ class QsGroup {
 @ComponentV2({ freezeWhenInactive: true })
 export struct HonkOverviewView {
   private store: Store = Store.get();
-  private promo: MimiSshPromo = MimiSshPromo.get();
   @Param bottomPad: number = 96;
   @Local headerH: number = headerGuess(1);
   private sc: Scroller = new Scroller();
@@ -1182,10 +1179,6 @@ export struct HonkOverviewView {
     Stack({ alignContent: Alignment.Top }) {
       Scroll(this.sc) {
         Column({ space: 12 }) {
-          // 1.5.10: MimiSSH invite card (dismissible, remembered; permanent entry in Settings > About)
-          if (!this.promo.dismissed) {
-            MimiSshCard({ dismissible: true })
-          }
           if (this.store.connState !== 'connected') {
             // 1.5.13: plain-language failure card with retry / switch-backend actions
             ConnStateCard({ pal: this.store.palette() })
