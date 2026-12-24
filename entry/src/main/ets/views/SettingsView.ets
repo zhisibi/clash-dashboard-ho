@@ -14,6 +14,7 @@ import { ConnStateCard, DropdownChip, HeaderStatus, SearchBox, SegTabs } from '.
 import { Group, NumberRow, RowItem, SliderRow, SwitchRow } from '../components/SettingRows';
 import { bothLangs, isEn, langOptionLabel, LANG_KEYS, systemLang, t } from '../common/I18n';
 import { NavLightSense } from '../common/NavLight';
+import { isWide } from '../common/WideLogic';
 import { ReviewPrompt } from '../common/ReviewPrompt';
 import { MimiSshCard } from '../components/MimiSshCard';
 
@@ -576,7 +577,10 @@ struct PanelPage {
         })
       }
 
-      Group({ pal: this.store.palette(), title: t('nav_bar') }) {
+      // 1.5.23: wide layout (tablet/PC right rail) has no bottom bar, so auto-hide and
+      // nav-light do nothing there; hide the whole group, keep the stored values
+      if (!isWide(this.store.winW)) {
+        Group({ pal: this.store.palette(), title: t('nav_bar') }) {
         SwitchRow({
           pal: this.store.palette(),
           title: t('auto_hide_nav'),
@@ -595,6 +599,7 @@ struct PanelPage {
             this.store.setNavLight(v);
           }
         })
+        }
       }
 
       Group({ pal: this.store.palette(), title: t('glass') }) {

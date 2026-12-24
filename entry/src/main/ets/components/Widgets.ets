@@ -424,7 +424,7 @@ export struct ConnStateCard {
           .backgroundColor(this.pal.primary)
           .margin({ top: 12 })
           .onClick(() => {
-            Store.get().openBackendSettings();
+            Store.get().openAddBackend();
           })
       }
       .width('100%')

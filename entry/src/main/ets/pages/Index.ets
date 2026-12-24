@@ -328,7 +328,7 @@ struct Index {
             .backgroundColor(this.store.palette().primary)
             .onClick(() => {
               this.showBackendPrompt = false;
-              this.store.openBackendSettings();
+              this.store.openAddBackend();
             })
         }
         .width('100%')
@@ -1098,6 +1098,7 @@ struct Index {
     .onAreaChange((o: Area, n: Area) => {
       this.rootW = Number(n.width);
       this.rootH = Number(n.height);
+      this.store.winW = this.rootW;
     })
     .focusable(true)
     .onKeyEvent((ev: KeyEvent) => {

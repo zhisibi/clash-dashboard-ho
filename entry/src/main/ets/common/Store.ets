@@ -151,6 +151,8 @@ export class Store {
   @Trace connSort: string = 'start';
   @Trace connSortDesc: boolean = true;
   // ----- nav bar / immersive window -----
+  /** Window width (vp), measured by Index root; drives wide-layout checks outside Index */
+  @Trace winW: number = 0;
   /** Auto-hide the bottom nav bar while scrolling */
   @Trace autoHideNav: boolean = true;
   /**
@@ -976,6 +978,11 @@ export class Store {
 
   closeBackendEditor(): void {
     this.backendEditorOpen = false;
+  }
+
+  /** 1.5.23: straight into the Add backend dialog (overview entry / setup prompt) */
+  openAddBackend(): void {
+    this.openBackendEditor(new Backend(''), true);
   }
 
   /** 1.5.13: jump to Settings > Backend list (switch / edit entry from the failure card) */
