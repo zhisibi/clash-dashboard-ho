@@ -216,6 +216,7 @@ export const ZH: Record<string, string> = {
   "rule_write_readonly": "routing 所在配置文件为只读（{0}），无法写入规则",
   "rule_write_redacted": "配置内容被后端脱敏（含监听密钥），无法通过面板写入",
   "rule_write_validate_failed": "配置校验未通过：{0}",
+  "rule_write_must_interleaved": "配置里 must 规则与普通规则交错排列，全局出站规则没有合法插入点；请把 must 规则移到 routing 最前面再切换",
   "rule_write_too_large": "配置文件超过后端单次写入上限（约 60KB），无法通过面板写入",
   "conn_detail": "连接详情",
   "close": "断开",

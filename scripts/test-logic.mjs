@@ -125,6 +125,28 @@ eq('rule bases', hrule.ruleBases('a.example.com', '1.2.3.4', '192.168.1.2', 'cur
   ['domain(full: a.example.com)', 'domain(suffix: a.example.com)', 'domain(keyword: example)',
    'dip(1.2.3.4/32)', 'sip(192.168.1.2/32)']);
 eq('rule bases ip host', hrule.ruleBases('1.2.3.4', '1.2.3.4', '', '', '').map(b => b.kind), ['dip']);
+// must rules interleaved with ordinary ones (1.5.29): no position refuses
+const daeMix = "routing {\n  domain(suffix: vps.example) -> direct\n  dip(geoip:private) -> direct (must)\n  domain(suffix: cn) -> direct\n  pname(x) -> 'my group' (must)\n  fallback: proxy\n}\n";
+const mixTop = new dae.RoutingInsert();
+mixTop.condition = 'domain(keyword: huawei)'; mixTop.target = 'direct'; mixTop.position = 'top';
+eq('rule interleaved top ok', dae.insertRoutingRules(daeMix, [mixTop]).ok, true);
+eq('rule interleaved top first', dae.insertRoutingRules(daeMix, [mixTop]).text,
+  "routing {\n  domain(keyword: huawei) -> direct\n  domain(suffix: vps.example) -> direct\n  dip(geoip:private) -> direct (must)\n  domain(suffix: cn) -> direct\n  pname(x) -> 'my group' (must)\n  fallback: proxy\n}\n");
+const mixBottom = new dae.RoutingInsert();
+mixBottom.condition = 'domain(keyword: huawei)'; mixBottom.target = 'direct'; mixBottom.position = 'bottom';
+eq('rule interleaved bottom', dae.insertRoutingRules(daeMix, [mixBottom]).text.includes(
+  '  domain(keyword: huawei) -> direct\n  fallback: proxy'), true);
+const mixBefore = new dae.RoutingInsert();
+mixBefore.condition = 'dip(1.2.3.4/32)'; mixBefore.target = 'AI';
+mixBefore.position = 'beforeMatched'; mixBefore.matched = 'domain(suffix: cn)';
+eq('rule interleaved before matched', dae.insertRoutingRules(daeMix, [mixBefore]).text.includes(
+  'direct (must)\n  dip(1.2.3.4/32) -> AI\n  domain(suffix: cn)'), true);
+const daeLeadMix = "routing {\n  dip(geoip:private) -> direct (must)\n  domain(suffix: cn) -> direct\n  dip(10.0.0.0/8) -> direct (must)\n  fallback: proxy\n}\n";
+const leadTop = new dae.RoutingInsert();
+leadTop.condition = 'dport(443)'; leadTop.target = 'block'; leadTop.position = 'top';
+eq('rule lead must then interleaved top', dae.insertRoutingRules(daeLeadMix, [leadTop]).text.includes(
+  'direct (must)\n  dport(443) -> block\n  domain(suffix: cn)'), true);
+eq('rule interleaved batch', dae.insertRoutingRules(daeMix, [mixTop, mixBottom]).ok, true);
 eq('manual full', hrule.manualRuleCondition('domain_full', ' Example.COM '), 'domain(full: example.com)');
 eq('manual suffix strips scheme/path/star', hrule.manualRuleCondition('domain_suffix', 'https://*.example.com/x'), 'domain(suffix: example.com)');
 eq('manual keyword', hrule.manualRuleCondition('domain_keyword', 'example'), 'domain(keyword: example)');

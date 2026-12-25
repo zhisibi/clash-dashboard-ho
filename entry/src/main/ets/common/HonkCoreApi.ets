@@ -1310,7 +1310,8 @@ export class HonkCoreApi extends CoreApi {
     const w = transform(content);
     if (!w.ok) {
       throw new ApiError(0, w.error === 'no routing block in config' ?
-        t('rule_write_no_routing') : w.error);
+        t('rule_write_no_routing') :
+        (w.error.indexOf('interleaved') >= 0 ? t('rule_write_must_interleaved') : w.error));
     }
     if (w.text === content) {
       return;

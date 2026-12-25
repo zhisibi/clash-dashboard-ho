@@ -249,6 +249,13 @@ function scanLines(text: string, start: number, end: number): LineRec[] {
   return out;
 }
 
+
+/** True when the text after a rule's arrow carries the (must) attribute,
+ * for plain and quoted targets alike: `direct (must)`, `'my group'(must)`. */
+function isMustAfterArrow(after: string): boolean {
+  return /^\s*(?:'[^']*'|"[^"]*"|\S+)\s*\(\s*must\b/.test(after);
+}
+
 function markIndex(line: string): number {
   let best = -1;
   for (const m of MARKS) {
@@ -375,7 +382,7 @@ export function writeModeTarget(text: string, target: string): DaeModeWrite {
     ch.isRule = arrow >= 0;
     if (ch.isRule) {
       const after = chunkText.substring(arrow + 2);
-      ch.isMust = /^\s*\S+\s*\(\s*must\b/.test(after);
+      ch.isMust = isMustAfterArrow(after);
     }
     chunks.push(ch);
     idx = j;
@@ -429,6 +436,8 @@ function normExpr(s: string): string {
  * - beforeMatched: right before the rule the connection hit (matched by
  *   expression text); falls back to top when it cannot be located.
  * - top: after the leading must-rule run, before ordinary rules.
+ *   Must rules interleaved later in the block keep their authored
+ *   position; no position refuses because of them.
  * - bottom: just before the fallback line (or at the end of the block).
  * Multiple inserts apply in order against the evolving text.
  */
@@ -490,7 +499,7 @@ export function insertRoutingRules(text: string, inserts: RoutingInsert[]): DaeM
       ch.isFallback = /^\s*fallback\s*:/.test(chunkText);
       if (ch.isRule) {
         const after = chunkText.substring(arrow + 2);
-        ch.isMust = /^\s*\S+\s*\(\s*must\b/.test(after);
+        ch.isMust = isMustAfterArrow(after);
       }
       chunks.push(ch);
       idx = j;
@@ -498,25 +507,23 @@ export function insertRoutingRules(text: string, inserts: RoutingInsert[]): DaeM
     if (indent === '') {
       indent = '    ';
     }
-    // top = after the leading must run
+    // top = after the leading must run. Must rules may also appear
+    // later, interleaved with ordinary ones (a common authored layout);
+    // that only ends the leading run — it must not refuse the insert,
+    // and bottom / beforeMatched never depended on it at all. Later
+    // must rules keep their authored position and relative order.
     let topPos = block.start;
     if (topPos < cur.length && cur.charAt(topPos) === '\n') {
       topPos++;
     }
-    let seenOrdinary = false;
     for (const ch of chunks) {
       if (!ch.isRule) {
         continue;
       }
-      if (ch.isMust) {
-        if (seenOrdinary) {
-          res.error = 'must rules are interleaved with ordinary rules; refusing to insert';
-          return res;
-        }
-        topPos = ch.end;
-      } else {
-        seenOrdinary = true;
+      if (!ch.isMust) {
+        break;
       }
+      topPos = ch.end;
     }
     let insertPos = topPos;
     if (ins.position === 'bottom') {

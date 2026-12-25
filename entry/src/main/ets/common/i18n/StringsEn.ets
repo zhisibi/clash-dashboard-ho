@@ -216,6 +216,7 @@ export const EN: Record<string, string> = {
   "rule_write_readonly": "The config file holding routing is read-only ({0}); cannot write the rule",
   "rule_write_redacted": "The config content is redacted by the backend (listener secret); the panel cannot write it",
   "rule_write_validate_failed": "Config validation failed: {0}",
+  "rule_write_must_interleaved": "must rules are interleaved with ordinary rules in the config, so the global outbound rule has no valid insertion point; move the must rules to the top of routing and retry",
   "rule_write_too_large": "The config file exceeds the backend single-write limit (~60KB); the panel cannot write it",
   "conn_detail": "Connection Details",
   "close": "Close",

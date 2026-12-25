@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名 | 咪咪面板（英文 Mimi Panel） |
 | bundleName | `com.zhisibi.mimipanel`（**唯一的修改位置：`AppScope/app.json5` 的 `bundleName`**，必须与 AppGallery Connect 中创建的应用包名一致） |
-| 版本 | 1.5.28（versionCode 1062800） |
+| 版本 | 1.5.29（versionCode 1062900） |
 | 最低系统 | HarmonyOS 6.0（`compatibleSdkVersion: "6.0.0(20)"`） |
 | 目标系统 | HarmonyOS 7（`targetSdkVersion: "26.0.0"`，API 26） |
 | 开发工具 | DevEco Studio 26.0.0 Release（26.0.0.821）或同版本 Command Line Tools |
@@ -19,6 +19,9 @@
 | 界面语言 | 简体中文、English（设置 → 语言，可跟随系统） |
 
 ## 更新日志
+
+### 1.5.29
+- **修复 honk 新建规则全部报 must 交错**：配置里 must 规则与普通规则交错排列（常见写法）时，插入逻辑算「最前」位置无条件拒绝，连「最后（fallback 之前）」「命中规则之前」也陪绑，所有新建规则应用都失败。现改为「最前」只取开头连续 must 段之后、后续 must 规则保持原位置与相对顺序，三种插入位置都可写入；带引号出站名的 must 规则也能正确识别。出站模式全局规则在交错布局下确实无合法插入点，拒绝提示改为人话并给出处理办法
 
 ### 1.5.28
 - **修复 honk 新建规则点「应用」报连接失败**：根因两层——写入只认主配置文件，主文件含监听密钥时 honk 将其设为只读并脱敏、应用必被拒；且拒绝原因被错误分类吞成「连接失败：检查后端是否在运行」。现改为自动选可写且未脱敏、含 routing 块的配置源写入（主文件优先，routing 在 include 里也能写），校验按有无脱敏选整份/语法模式，超 60KB 写入上限提前明说；所有写入拒绝（只读原因、校验诊断、HTTP 状态与 details.reason）如实显示，不再误报连接失败
