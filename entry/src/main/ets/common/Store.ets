@@ -250,7 +250,7 @@ export class Store {
   /** Bumped per open so the form is recreated with the target's values */
   @Trace backendEditorGen: number = 0;
   backendEditorTarget: Backend = new Backend('');
-  // ----- honk new-rule dialog + staged rules (1.5.25) -----
+  // ----- honk new-rule dialog (1.5.25; staging removed 1.5.30) -----
   @Trace ruleDialogOpen: boolean = false;
   @Trace ruleDialogGen: number = 0;
   ruleDialogBases: RuleBasis[] = [];
@@ -259,8 +259,6 @@ export class Store {
   /** 1.5.26: opened from the rules-page menu — basis value typed by hand,
    *  no matched rule, so insert positions are bottom/top only */
   ruleDialogManual: boolean = false;
-  /** Rules staged from connections/rules pages; applied together top-right */
-  @Trace honkStaged: RoutingInsert[] = [];
 
   openRuleDialog(bases: RuleBasis[], current: string, matched: string, manual: boolean = false): void {
     this.ruleDialogBases = bases;
@@ -269,11 +267,6 @@ export class Store {
     this.ruleDialogManual = manual;
     this.ruleDialogGen++;
     this.ruleDialogOpen = true;
-  }
-
-  stageRule(ins: RoutingInsert): void {
-    this.honkStaged = this.honkStaged.concat([ins]);
-    this.toast(t('rule_staged_ok'));
   }
 
   async applyRuleNow(ins: RoutingInsert): Promise<boolean> {
@@ -289,22 +282,6 @@ export class Store {
       this.refreshRules();
     }
     return ok;
-  }
-
-  async applyStagedRules(): Promise<void> {
-    const api = this.honkApi();
-    if (api === null || this.honkStaged.length === 0) {
-      return;
-    }
-    const staged = this.honkStaged;
-    const ok = await this.run(t('rule_new'), '', async () => {
-      await api.nInsertRules(staged);
-    });
-    if (ok) {
-      this.honkStaged = [];
-      this.toast(t('rule_applied_ok'));
-      this.refreshRules();
-    }
   }
 
   /** 1.5.11: Ctrl+F bumps this; the current page's SearchBox focuses itself */

@@ -319,16 +319,6 @@ export struct RulesView {
               }
             })
             Blank().layoutWeight(1)
-            if (this.store.honkStaged.length > 0) {
-              Button(t('rule_apply_staged', this.store.honkStaged.length), { type: ButtonType.Capsule })
-                .height(32)
-                .fontSize(13)
-                .fontColor(this.store.palette().onPrimary)
-                .backgroundColor(this.store.palette().primary)
-                .onClick(() => {
-                  this.store.applyStagedRules();
-                })
-            }
           }
           .width('100%')
           Row({ space: 6 }) {

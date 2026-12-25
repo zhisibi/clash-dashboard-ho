@@ -17,7 +17,7 @@ function opaque(hex: string): string {
  * 1.5.25: web-panel "new rule" dialog, shared by the connections page and
  * the rules page (honk backends only). Basis / outbound (searchable,
  * grouped built-in vs groups) / insert position / live preview, with
- * Cancel / Apply (write now + reload) / Stage (write together later).
+ * Cancel / Apply (write now + reload). 1.5.30: staging removed.
  * 1.5.26: also opened from the rules-page top-right menu (manual mode) —
  * the basis value is typed by hand and, with no matched rule, insert
  * positions are bottom (default) / top only.
@@ -310,15 +310,6 @@ export struct HonkRuleDialog {
                     this.close();
                   }
                 });
-              })
-            Button(t('rule_stage'), { type: ButtonType.Capsule })
-              .height(42)
-              .enabled(this.outbound !== '' && this.condition() !== '' && !this.busy)
-              .fontColor(this.store.palette().text)
-              .backgroundColor(opaque(this.store.palette().chip))
-              .onClick(() => {
-                this.store.stageRule(this.makeInsert());
-                this.close();
               })
           }
           .width('100%')

@@ -10,11 +10,14 @@ A native HarmonyOS control panel written in **ArkTS + ArkUI (Stage model)** for 
 | --- | --- |
 | App name | Mimi Panel (咪咪面板) |
 | bundleName | `com.zhisibi.mimipanel` |
-| Version | 1.5.27 (versionCode 1062700) |
+| Version | 1.5.30 (versionCode 1063000) |
 | Minimum OS | HarmonyOS 6.0 (`compatibleSdkVersion: "6.0.0(20)"`) |
 | Target OS | HarmonyOS 7 (`targetSdkVersion: "26.0.0"`, API 26) |
 | Tooling | DevEco Studio 26.0.0 Release (26.0.0.821) or the matching Command Line Tools |
 | UI languages | Simplified Chinese and English (Settings → Language, can follow the system) |
+
+## What's new in 1.5.30
+- **New Rule staging removed**: the dialog keeps only Cancel / Apply (Apply writes the rule now and reloads); the top-right "Apply N" staged entry on the Connections and Rules pages and the staging queue are gone, and the dialog hint is updated to match. The ⊕/menu entry points, the three insert positions, error passthrough and interleaved-must insertion are unchanged.
 
 ## What's new in 1.4.1
 - **Widgets are interactive now**: the desktop / minus-one-screen cards gain a mode segment (Rule / Global / Direct, current mode highlighted, modes the backend does not offer are hidden) and line switching - a dedicated Switch button on the wide card, tap-the-line-row on the compact one. Taps are executed by the form process directly against the backend (PATCH /configs for mode; the line button cycles the main selectable group to its next leaf line), the result is written back to the card at once, and failures show a one-line note on the card. A full line list cannot pop up on a form card (platform restriction), so cycling plus tap-to-open-the-app is the most complete in-card flow; when the app returns to the foreground it refetches config and routing to line up with card actions.

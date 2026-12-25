@@ -456,17 +456,6 @@ export struct ConnectionsView {
             })
               .flexShrink(0)
             Blank().layoutWeight(1)
-            if (this.store.honkStaged.length > 0) {
-              Button(t('rule_apply_staged', this.store.honkStaged.length), { type: ButtonType.Capsule })
-                .height(32)
-                .fontSize(13)
-                .fontColor(this.store.palette().onPrimary)
-                .backgroundColor(this.store.palette().primary)
-                .margin({ right: 8 })
-                .onClick(() => {
-                  this.store.applyStagedRules();
-                })
-            }
             Column() {
               Text('↑ ' + fmtBytes(this.store.connTotalUp))
                 .fontSize(11)
