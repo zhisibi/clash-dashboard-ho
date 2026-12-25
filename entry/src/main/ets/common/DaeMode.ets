@@ -404,3 +404,172 @@ export function writeModeTarget(text: string, target: string): DaeModeWrite {
   res.text = rebuilt.substring(0, insertPos) + prefix + line + rebuilt.substring(insertPos);
   return res;
 }
+
+/** One rule to insert into the routing block (from-connection rule creation). */
+export class RoutingInsert {
+  condition: string = '';
+  target: string = '';
+  /** 'beforeMatched' | 'top' | 'bottom' */
+  position: string = 'beforeMatched';
+  /** Expression of the rule this connection matched (for beforeMatched). */
+  matched: string = '';
+}
+
+function normExpr(s: string): string {
+  return s.replace(/\s+/g, '');
+}
+
+/**
+ * Insert rules into the routing block, web-panel semantics:
+ * - beforeMatched: right before the rule the connection hit (matched by
+ *   expression text); falls back to top when it cannot be located.
+ * - top: after the leading must-rule run, before ordinary rules.
+ * - bottom: just before the fallback line (or at the end of the block).
+ * Multiple inserts apply in order against the evolving text.
+ */
+export function insertRoutingRules(text: string, inserts: RoutingInsert[]): DaeModeWrite {
+  const res = new DaeModeWrite();
+  let cur = text;
+  for (const ins of inserts) {
+    const block = routingBlock(cur);
+    if (block === null) {
+      res.error = 'no routing block in config';
+      return res;
+    }
+    const recs = scanLines(cur, block.start, block.end);
+    // chunk statements like writeModeTarget does
+    class Chunk {
+      start: number = 0;
+      end: number = 0;
+      isRule: boolean = false;
+      isMust: boolean = false;
+      isFallback: boolean = false;
+      text: string = '';
+    }
+    const chunks: Chunk[] = [];
+    let indent = '';
+    let idx = 0;
+    while (idx < recs.length) {
+      const first = recs[idx];
+      if (first.blank || first.depthStart !== 1) {
+        idx++;
+        continue;
+      }
+      if (indent === '') {
+        const m = /^[ \t]+/.exec(first.text);
+        indent = m !== null ? m[0] : '';
+      }
+      let paren = 0;
+      let chunkText = '';
+      let end = first.end;
+      let j = idx;
+      while (j < recs.length) {
+        const r = recs[j];
+        paren += r.parenDelta;
+        chunkText += r.text + '\n';
+        end = r.end;
+        j++;
+        if (paren <= 0) {
+          if (j < recs.length && recs[j].depthStart > 1 && !recs[j].blank) {
+            continue;
+          }
+          break;
+        }
+      }
+      const ch = new Chunk();
+      ch.start = first.start;
+      ch.end = end;
+      ch.text = chunkText;
+      const arrow = chunkText.lastIndexOf('->');
+      ch.isRule = arrow >= 0;
+      ch.isFallback = /^\s*fallback\s*:/.test(chunkText);
+      if (ch.isRule) {
+        const after = chunkText.substring(arrow + 2);
+        ch.isMust = /^\s*\S+\s*\(\s*must\b/.test(after);
+      }
+      chunks.push(ch);
+      idx = j;
+    }
+    if (indent === '') {
+      indent = '    ';
+    }
+    // top = after the leading must run
+    let topPos = block.start;
+    if (topPos < cur.length && cur.charAt(topPos) === '\n') {
+      topPos++;
+    }
+    let seenOrdinary = false;
+    for (const ch of chunks) {
+      if (!ch.isRule) {
+        continue;
+      }
+      if (ch.isMust) {
+        if (seenOrdinary) {
+          res.error = 'must rules are interleaved with ordinary rules; refusing to insert';
+          return res;
+        }
+        topPos = ch.end;
+      } else {
+        seenOrdinary = true;
+      }
+    }
+    let insertPos = topPos;
+    if (ins.position === 'bottom') {
+      insertPos = block.end;
+      for (const ch of chunks) {
+        if (ch.isFallback) {
+          insertPos = ch.start;
+          break;
+        }
+      }
+    } else if (ins.position === 'beforeMatched' && ins.matched.trim() !== '') {
+      const want = normExpr(ins.matched);
+      for (const ch of chunks) {
+        if (!ch.isRule) {
+          continue;
+        }
+        const arrow = ch.text.lastIndexOf('->');
+        const cond = arrow >= 0 ? ch.text.substring(0, arrow) : ch.text;
+        if (normExpr(cond).indexOf(want) >= 0 || want.indexOf(normExpr(cond)) >= 0) {
+          insertPos = ch.start;
+          break;
+        }
+      }
+    }
+    const line = indent + ins.condition + ' -> ' + ins.target + '\n';
+    const prefix = insertPos > 0 && cur.charAt(insertPos - 1) !== '\n' ? '\n' : '';
+    cur = cur.substring(0, insertPos) + prefix + line + cur.substring(insertPos);
+  }
+  res.ok = true;
+  res.text = cur;
+  return res;
+}
+
+/** First ordinary rule text + fallback target, for insert-position hints. */
+export class RoutingSummary {
+  firstRule: string = '';
+  fallback: string = '';
+}
+
+export function routingSummary(text: string): RoutingSummary {
+  const out = new RoutingSummary();
+  const block = routingBlock(text);
+  if (block === null) {
+    return out;
+  }
+  const recs = scanLines(text, block.start, block.end);
+  for (const rec of recs) {
+    if (rec.blank || rec.depthStart !== 1) {
+      continue;
+    }
+    const line = rec.text.trim();
+    if (/^fallback\s*:/.test(line)) {
+      out.fallback = line;
+      continue;
+    }
+    if (out.firstRule === '' && rec.hasArrow) {
+      out.firstRule = line;
+    }
+  }
+  return out;
+}

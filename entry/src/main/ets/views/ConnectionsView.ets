@@ -5,6 +5,7 @@ import { ConnItem, connAgeMillis } from '../common/Models';
 import { fmtBytes, fmtClock, fmtDuration, fmtSpeed, safeRegex, textMatch } from '../common/Format';
 import { ConnStateCard, DropdownChip, EmptyCard, RoundIconButton, SearchBox, SegTabs, SheetHeaderButton, Tag } from '../components/Widgets';
 import { isEn, t } from '../common/I18n';
+import { ruleBases } from '../common/HonkRule';
 
 const SORT_KEYS: string[] = ['host', 'start', 'download', 'upload', 'downloadSpeed', 'uploadSpeed', 'rule', 'chains',
   'process', 'source', 'type'];
@@ -84,6 +85,19 @@ struct ConnCard {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
+        if (this.store.activeIsHonk()) {
+          SymbolGlyph($r('sys.symbol.plus_circle'))
+            .fontSize(19)
+            .fontColor([this.store.palette().subtle])
+            .margin({ right: 10 })
+            .onClick(() => {
+              const c = this.conn;
+              this.store.openRuleDialog(
+                ruleBases(c.meta.host, c.meta.destinationIP, c.meta.sourceIP, c.meta.process,
+                  c.meta.destinationPort),
+                c.chains.length > 0 ? c.chains[0] : '', c.rulePayload);
+            })
+        }
         if (this.conn.closedAt === 0) {
           SymbolGlyph($r('sys.symbol.xmark'))
             .fontSize(18)
@@ -428,6 +442,17 @@ export struct ConnectionsView {
             })
               .flexShrink(0)
             Blank().layoutWeight(1)
+            if (this.store.honkStaged.length > 0) {
+              Button(t('rule_apply_staged', this.store.honkStaged.length), { type: ButtonType.Capsule })
+                .height(32)
+                .fontSize(13)
+                .fontColor(this.store.palette().onPrimary)
+                .backgroundColor(this.store.palette().primary)
+                .margin({ right: 8 })
+                .onClick(() => {
+                  this.store.applyStagedRules();
+                })
+            }
             Column() {
               Text('↑ ' + fmtBytes(this.store.connTotalUp))
                 .fontSize(11)

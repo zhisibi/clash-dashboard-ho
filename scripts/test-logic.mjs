@@ -7,7 +7,7 @@ import { pathToFileURL } from 'url';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mimipanel-logic-'));
-for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models', 'ConnErrorLogic', 'PromoLogic']) {
+for (const f of ['MotionLogic', 'ReviewLogic', 'Sanitize', 'DaeMode', 'WideLogic', 'Models', 'ConnErrorLogic', 'PromoLogic', 'HonkRule']) {
   fs.copyFileSync(path.join(root, 'entry/src/main/ets/common', f + '.ets'), path.join(tmp, f + '.ts'));
 }
 const mot = await import(pathToFileURL(path.join(tmp, 'MotionLogic.ts')).href);
@@ -18,6 +18,7 @@ const wide = await import(pathToFileURL(path.join(tmp, 'WideLogic.ts')).href);
 const mod = await import(pathToFileURL(path.join(tmp, 'Models.ts')).href);
 const cerr = await import(pathToFileURL(path.join(tmp, 'ConnErrorLogic.ts')).href);
 const promo = await import(pathToFileURL(path.join(tmp, 'PromoLogic.ts')).href);
+const hrule = await import(pathToFileURL(path.join(tmp, 'HonkRule.ts')).href);
 let failed = 0, passed = 0;
 const eq = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -106,6 +107,24 @@ eq('dae read doona line', dae.readModeTarget(daeDoona), 'proxy');
 eq('dae doona removed', dae.writeModeTarget(daeDoona, '').text, daeBase);
 eq('dae interleaved refused', dae.writeModeTarget(
   'routing {\n  domain(suffix: cn) -> direct\n  dip(geoip:private) -> direct (must)\n}\n', 'proxy').ok, false);
+// ---- honk new rule from connection (1.5.25)
+const ins1 = new dae.RoutingInsert();
+ins1.condition = 'dip(36.142.30.40/32)'; ins1.target = 'proxy';
+ins1.position = 'beforeMatched'; ins1.matched = 'domain(suffix: cn)';
+eq('rule before matched', dae.insertRoutingRules(daeBase, [ins1]).text,
+  "global {\n  note: 'a{b}'\n}\nrouting {\n  dip(geoip:private) -> direct (must)\n  dip(36.142.30.40/32) -> proxy\n  domain(suffix: cn) -> direct\n  fallback: proxy\n}\n");
+const ins2 = new dae.RoutingInsert();
+ins2.condition = 'domain(suffix: example.com)'; ins2.target = 'AI'; ins2.position = 'bottom';
+eq('rule bottom before fallback', dae.insertRoutingRules(daeBase, [ins2]).text.includes(
+  '  domain(suffix: example.com) -> AI\n  fallback: proxy'), true);
+const ins3 = new dae.RoutingInsert();
+ins3.condition = 'dport(443)'; ins3.target = 'block'; ins3.position = 'top';
+eq('rule top after must', dae.insertRoutingRules(daeBase, [ins3]).text.includes(
+  'direct (must)\n  dport(443) -> block\n  domain'), true);
+eq('rule bases', hrule.ruleBases('a.example.com', '1.2.3.4', '192.168.1.2', 'curl', '443').map(b => b.condition),
+  ['domain(full: a.example.com)', 'domain(suffix: a.example.com)', 'domain(keyword: example)',
+   'dip(1.2.3.4/32)', 'sip(192.168.1.2/32)']);
+eq('rule bases ip host', hrule.ruleBases('1.2.3.4', '1.2.3.4', '', '', '').map(b => b.kind), ['dip']);
 eq('dae no routing refused', dae.writeModeTarget('global {\n}\n', 'proxy').ok, false);
 
 // ---- wide layout + shortcuts (1.5.11)

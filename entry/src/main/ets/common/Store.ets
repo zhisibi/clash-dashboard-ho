@@ -5,6 +5,8 @@ import { fileUri } from '@kit.CoreFileKit';
 import { ApiError, CoreApi, VersionInfo, WsStream, connErrInfo, errMsg } from './CoreApi';
 import { connReasonKey } from './ConnErrorLogic';
 import { HonkCoreApi } from './HonkCoreApi';
+import { RoutingInsert } from './DaeMode';
+import { RuleBasis } from './HonkRule';
 import {
   Backend, ConnItem, CoreConfig, JObj, LogEntry, ProxyItem, ProxyProvider, RuleItem, RuleProvider, Traffic,
   asObj, jArr, jNum, jStr, parseConnection, parseJsonObj
@@ -248,6 +250,59 @@ export class Store {
   /** Bumped per open so the form is recreated with the target's values */
   @Trace backendEditorGen: number = 0;
   backendEditorTarget: Backend = new Backend('');
+  // ----- honk new-rule dialog + staged rules (1.5.25) -----
+  @Trace ruleDialogOpen: boolean = false;
+  @Trace ruleDialogGen: number = 0;
+  ruleDialogBases: RuleBasis[] = [];
+  ruleDialogCurrent: string = '';
+  ruleDialogMatched: string = '';
+  /** Rules staged from connections/rules pages; applied together top-right */
+  @Trace honkStaged: RoutingInsert[] = [];
+
+  openRuleDialog(bases: RuleBasis[], current: string, matched: string): void {
+    this.ruleDialogBases = bases;
+    this.ruleDialogCurrent = current;
+    this.ruleDialogMatched = matched;
+    this.ruleDialogGen++;
+    this.ruleDialogOpen = true;
+  }
+
+  stageRule(ins: RoutingInsert): void {
+    this.honkStaged = this.honkStaged.concat([ins]);
+    this.toast(t('rule_staged_ok'));
+  }
+
+  async applyRuleNow(ins: RoutingInsert): Promise<boolean> {
+    const api = this.honkApi();
+    if (api === null) {
+      return false;
+    }
+    const ok = await this.run(t('rule_new'), '', async () => {
+      await api.nInsertRules([ins]);
+    });
+    if (ok) {
+      this.toast(t('rule_applied_ok'));
+      this.refreshRules();
+    }
+    return ok;
+  }
+
+  async applyStagedRules(): Promise<void> {
+    const api = this.honkApi();
+    if (api === null || this.honkStaged.length === 0) {
+      return;
+    }
+    const staged = this.honkStaged;
+    const ok = await this.run(t('rule_new'), '', async () => {
+      await api.nInsertRules(staged);
+    });
+    if (ok) {
+      this.honkStaged = [];
+      this.toast(t('rule_applied_ok'));
+      this.refreshRules();
+    }
+  }
+
   /** 1.5.11: Ctrl+F bumps this; the current page's SearchBox focuses itself */
   @Trace searchFocusTick: number = 0;
 

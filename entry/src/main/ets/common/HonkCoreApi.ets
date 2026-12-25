@@ -27,7 +27,7 @@ import {
   asNum, asObj, jArr, jBool, jGet, jNum, jObj, jStr, parseIsoMillis, parseJson, parseJsonObj
 } from './Models';
 import { ApiError, CoreApi, NetError, VersionInfo, WsStream } from './CoreApi';
-import { readModeTarget, writeModeTarget } from './DaeMode';
+import { DaeModeWrite, insertRoutingRules, readModeTarget, RoutingInsert, RoutingSummary, routingSummary, writeModeTarget } from './DaeMode';
 
 /** Outbound-mode state read from the main config source. */
 export class HonkModeState {
@@ -1207,6 +1207,40 @@ export class HonkCoreApi extends CoreApi {
 
   /** Set the catch-all target ('' removes it = back to auto). */
   async nSetModeTarget(target: string): Promise<void> {
+    await this.writeMainConfig((content: string) => writeModeTarget(content, target));
+  }
+
+  /** Insert routing rules built from connections (web-panel semantics);
+   * one validate + PUT activates and reloads them all. */
+  async nInsertRules(inserts: RoutingInsert[]): Promise<void> {
+    await this.writeMainConfig((content: string) => insertRoutingRules(content, inserts));
+  }
+
+  /** First rule + fallback of the main config, for insert-position hints. */
+  async nRoutingSummary(): Promise<RoutingSummary> {
+    const main = await this.mainConfigSource();
+    if (main === null) {
+      return new RoutingSummary();
+    }
+    return routingSummary(jStr(main, 'content'));
+  }
+
+  /** Outbound choices for a new rule: direct/block plus every group. */
+  async nOutboundNames(): Promise<string[]> {
+    const names: string[] = ['direct', 'block'];
+    const groups = await this.hGroups();
+    for (const g of groups) {
+      const n = jStr(g, 'name');
+      if (n !== '' && names.indexOf(n) < 0) {
+        names.push(n);
+      }
+    }
+    return names;
+  }
+
+  /** Read the main source, transform it, validate in full, then PUT with
+   * If-Match; the PUT itself activates + reloads on the server side. */
+  private async writeMainConfig(transform: (content: string) => DaeModeWrite): Promise<void> {
     const main = await this.mainConfigSource();
     if (main === null) {
       throw new ApiError(0, 'no config source');
@@ -1218,14 +1252,13 @@ export class HonkCoreApi extends CoreApi {
     if (content === '' || content.indexOf('<redacted>') >= 0) {
       throw new ApiError(0, 'config content is redacted');
     }
-    const w = writeModeTarget(content, target);
+    const w = transform(content);
     if (!w.ok) {
       throw new ApiError(0, w.error);
     }
     if (w.text === content) {
       return;
     }
-    // full validation before anything is written
     const src: JObj = { 'id': jStr(main, 'id'), 'path': jStr(main, 'path'), 'content': w.text };
     const vBody: JObj = { 'mode': 'full', 'sources': [src] };
     const v = await this.hObj('POST', '/config/validate', JSON.stringify(vBody), 60000);

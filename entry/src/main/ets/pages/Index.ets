@@ -11,6 +11,7 @@ import { SettingsView, CrashDetail } from '../views/SettingsView';
 import { withAlpha } from '../common/Theme';
 import { LegalView } from '../components/LegalView';
 import { BackendForm } from '../components/BackendForm';
+import { HonkRuleDialog } from '../components/HonkRuleDialog';
 import { GlassGradient, PageBackdrop } from '../components/PageBackdrop';
 import { I18N, t } from '../common/I18n';
 import { Motion } from '../common/Motion';
@@ -1089,6 +1090,12 @@ struct Index {
       // 1.5.22: centred wrap-content Add/Edit backend dialog (see backendEditorDialog)
       if (this.store.backendEditorOpen) {
         this.backendEditorDialog()
+      }
+      // 1.5.25: honk new-rule dialog (connections + rules pages share it)
+      if (this.store.ruleDialogOpen) {
+        ForEach([this.store.ruleDialogGen], (g: number) => {
+          HonkRuleDialog()
+        }, (g: number) => 'rule_' + g)
       }
     }
     .width('100%')

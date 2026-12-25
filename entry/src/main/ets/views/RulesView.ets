@@ -5,6 +5,7 @@ import { RuleItem, RuleProvider, parseIsoMillis } from '../common/Models';
 import { fmtAgo, safeRegex, textMatch } from '../common/Format';
 import { ConnStateCard, EmptyCard, ProxyIcon, RoundIconButton, SearchBox, SegTabs, Tag, latencyColor } from '../components/Widgets';
 import { t } from '../common/I18n';
+import { RuleBasis } from '../common/HonkRule';
 
 @ComponentV2
 struct ProxyChainChip {
@@ -138,6 +139,17 @@ export struct RulesView {
                             .fontSize(13)
                             .fontColor(this.store.palette().subtle)
                             .margin({ left: 6 })
+                        }
+                        if (this.store.activeIsHonk() && ri.item.payload.length > 0) {
+                          Blank()
+                          SymbolGlyph($r('sys.symbol.plus_circle'))
+                            .fontSize(19)
+                            .fontColor([this.store.palette().subtle])
+                            .margin({ left: 6 })
+                            .onClick(() => {
+                              this.store.openRuleDialog(
+                                [new RuleBasis('expr', ri.item.payload)], ri.item.proxy, ri.item.payload);
+                            })
                         }
                         if (ri.item.type === 'RuleSet' && this.isProvider(ri.item.payload)) {
                           if (this.store.updatingRuleProviders.get(ri.item.payload) === true) {
@@ -277,14 +289,28 @@ export struct RulesView {
         }
       }) {
         Column({ space: 6 }) {
-          SegTabs({
-            pal: this.store.palette(), dense: true,
-            items: [t('seg_rules', this.store.rules.length), t('seg_rule_providers', this.store.ruleProviders.length)],
-            selected: this.tab,
-            onSelect: (i: number) => {
-              this.tab = i;
+          Row() {
+            SegTabs({
+              pal: this.store.palette(), dense: true,
+              items: [t('seg_rules', this.store.rules.length), t('seg_rule_providers', this.store.ruleProviders.length)],
+              selected: this.tab,
+              onSelect: (i: number) => {
+                this.tab = i;
+              }
+            })
+            Blank().layoutWeight(1)
+            if (this.store.honkStaged.length > 0) {
+              Button(t('rule_apply_staged', this.store.honkStaged.length), { type: ButtonType.Capsule })
+                .height(32)
+                .fontSize(13)
+                .fontColor(this.store.palette().onPrimary)
+                .backgroundColor(this.store.palette().primary)
+                .onClick(() => {
+                  this.store.applyStagedRules();
+                })
             }
-          })
+          }
+          .width('100%')
           Row({ space: 6 }) {
             SearchBox({
               pal: this.store.palette(), dense: true, page: 4,
