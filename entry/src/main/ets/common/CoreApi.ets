@@ -97,7 +97,11 @@ export function errMsg(e: Object): string {
       // Server-side HTTP error: the backend's own message is the useful part
       return ae.message.length > 0 ? ae.message : 'HTTP ' + ae.code;
     }
-    return t(connReasonKey(classifyConnError(0, 0, ae.message)));
+    // 1.5.28: code-0 ApiErrors are our own pre-flight refusals (read-only
+    // config, validation diagnostics, ...); their message IS the reason.
+    // Classifying it as a connection failure hid the real cause behind
+    // "check the backend is running" while the backend was fine.
+    return ae.message.length > 0 ? ae.message : t('conn_reason_unknown');
   }
   if (e instanceof NetError) {
     const ne = e as NetError;

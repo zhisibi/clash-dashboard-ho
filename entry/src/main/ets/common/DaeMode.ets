@@ -260,6 +260,11 @@ function markIndex(line: string): number {
   return best;
 }
 
+/** True when the text carries a top-level routing block. */
+export function hasRoutingBlock(text: string): boolean {
+  return routingBlock(text) !== null;
+}
+
 /** Target of the marked catch-all rule ('' = none / auto, 'direct' allowed). */
 export function readModeTarget(text: string): string {
   const block = routingBlock(text);

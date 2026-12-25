@@ -27,7 +27,8 @@ import {
   asNum, asObj, jArr, jBool, jGet, jNum, jObj, jStr, parseIsoMillis, parseJson, parseJsonObj
 } from './Models';
 import { ApiError, CoreApi, NetError, VersionInfo, WsStream } from './CoreApi';
-import { DaeModeWrite, insertRoutingRules, readModeTarget, RoutingInsert, RoutingSummary, routingSummary, writeModeTarget } from './DaeMode';
+import { DaeModeWrite, hasRoutingBlock, insertRoutingRules, readModeTarget, RoutingInsert, RoutingSummary, routingSummary, writeModeTarget } from './DaeMode';
+import { t } from './I18n';
 
 /** Outbound-mode state read from the main config source. */
 export class HonkModeState {
@@ -278,7 +279,26 @@ export class HonkCoreApi extends CoreApi {
   private static toError(r: RawResp): ApiError {
     const root = parseJsonObj(r.text);
     const err = jObj(root, 'error');
-    const msg = err !== undefined ? jStr(err, 'message') : '';
+    let msg = err !== undefined ? jStr(err, 'message') : '';
+    // 1.5.28: config-write refusals carry details.reason and validation
+    // diagnostics; surface them instead of a bare HTTP status line.
+    const details = err !== undefined ? jObj(err, 'details') : undefined;
+    if (details !== undefined) {
+      const reason = jStr(details, 'reason');
+      if (reason !== '') {
+        msg = (msg.length > 0 ? msg + ' ' : '') + '(' + reason + ')';
+      }
+      const diags = jArr(details, 'diagnostics');
+      if (diags !== undefined) {
+        for (const e of diags) {
+          const m = jStr(e as JObj, 'message');
+          if (m !== '') {
+            msg = (msg.length > 0 ? msg + ': ' : '') + m;
+            break;
+          }
+        }
+      }
+    }
     return new ApiError(r.code, msg.length > 0 ? msg : 'HTTP ' + r.code);
   }
 
@@ -1238,29 +1258,85 @@ export class HonkCoreApi extends CoreApi {
     return names;
   }
 
-  /** Read the main source, transform it, validate in full, then PUT with
-   * If-Match; the PUT itself activates + reloads on the server side. */
+  /**
+   * Transform the config source that holds the routing block, validate,
+   * then PUT with If-Match; the PUT itself activates + reloads server-side.
+   * 1.5.28: the routing block may live in an include, and a main file that
+   * declares a listener secret is read-only + redacted in the listing —
+   * writing only ever targeted main, so Apply always refused there (and
+   * errMsg hid the reason as a generic connection failure). Pick the
+   * first writable, unredacted source carrying routing (main preferred);
+   * when none qualifies, report the real read_only_reason.
+   */
   private async writeMainConfig(transform: (content: string) => DaeModeWrite): Promise<void> {
-    const main = await this.mainConfigSource();
-    if (main === null) {
-      throw new ApiError(0, 'no config source');
+    const sources = await this.nConfigSources();
+    if (sources.length === 0) {
+      throw new ApiError(0, t('rule_write_no_source'));
     }
-    if (!jBool(main, 'writable', false)) {
-      throw new ApiError(0, 'config is read-only');
+    let target: JObj | null = null;
+    let routingSeen: JObj | null = null;
+    for (const s of sources) {
+      const c = jStr(s, 'content');
+      if (c === '' || !hasRoutingBlock(c)) {
+        continue;
+      }
+      if (routingSeen === null || jStr(s, 'kind') === 'main') {
+        routingSeen = s;
+      }
+      if (jBool(s, 'writable', false) && c.indexOf('<redacted>') < 0) {
+        if (target === null || jStr(s, 'kind') === 'main') {
+          target = s;
+        }
+        if (jStr(s, 'kind') === 'main') {
+          break;
+        }
+      }
     }
-    const content = jStr(main, 'content');
-    if (content === '' || content.indexOf('<redacted>') >= 0) {
-      throw new ApiError(0, 'config content is redacted');
+    if (target === null) {
+      if (routingSeen === null) {
+        throw new ApiError(0, t('rule_write_no_routing'));
+      }
+      const reason = jStr(routingSeen, 'read_only_reason');
+      if (reason === 'listener_secret_source' || reason === 'listener_secret_in_content' ||
+        jStr(routingSeen, 'content').indexOf('<redacted>') >= 0) {
+        throw new ApiError(0, t('rule_write_readonly_secret'));
+      }
+      if (reason === 'writes_disabled') {
+        throw new ApiError(0, t('rule_write_readonly_disabled'));
+      }
+      throw new ApiError(0, t('rule_write_readonly', reason !== '' ? reason : 'read-only'));
     }
+    const content = jStr(target, 'content');
     const w = transform(content);
     if (!w.ok) {
-      throw new ApiError(0, w.error);
+      throw new ApiError(0, w.error === 'no routing block in config' ?
+        t('rule_write_no_routing') : w.error);
     }
     if (w.text === content) {
       return;
     }
-    const src: JObj = { 'id': jStr(main, 'id'), 'path': jStr(main, 'path'), 'content': w.text };
-    const vBody: JObj = { 'mode': 'full', 'sources': [src] };
+    const body: JObj = { 'content': w.text };
+    const bodyText = JSON.stringify(body);
+    // honk caps HTTP JSON bodies at 64 KiB (config.max_bytes 61440)
+    if (bodyText.length > 61440) {
+      throw new ApiError(0, t('rule_write_too_large'));
+    }
+    // Validate: main target keeps the proven full-mode single-document
+    // check (⊕ apply works through it; full mode follows includes from
+    // disk). An include target cannot be the full-mode entry document,
+    // and redacted text would poison full validation, so syntax-check
+    // the target only — PUT admission still runs the full candidate
+    // check server-side.
+    const vBody: JObj = {};
+    if (jStr(target, 'kind') === 'main') {
+      const one: JObj = { 'id': jStr(target, 'id'), 'path': jStr(target, 'path'), 'content': w.text };
+      vBody['mode'] = 'full';
+      vBody['sources'] = [one];
+    } else {
+      const one: JObj = { 'id': jStr(target, 'id'), 'content': w.text };
+      vBody['mode'] = 'syntax';
+      vBody['sources'] = [one];
+    }
     const v = await this.hObj('POST', '/config/validate', JSON.stringify(vBody), 60000);
     if (!jBool(v, 'valid', false)) {
       let msg = '';
@@ -1274,16 +1350,15 @@ export class HonkCoreApi extends CoreApi {
           }
         }
       }
-      throw new ApiError(0, 'config validation failed' + (msg !== '' ? ': ' + msg : ''));
+      throw new ApiError(0, t('rule_write_validate_failed', msg !== '' ? msg : 'valid=false'));
     }
     const headers: Record<string, string> = {};
-    const sha = jStr(main, 'content_sha256');
+    const sha = jStr(target, 'content_sha256');
     if (sha !== '') {
       headers['If-Match'] = '"' + sha + '"';
     }
-    const body: JObj = { 'content': w.text };
-    const r = await this.hCall('PUT', '/config/sources/' + enc(jStr(main, 'id')),
-      JSON.stringify(body), 60000, headers);
+    const r = await this.hCall('PUT', '/config/sources/' + enc(jStr(target, 'id')),
+      bodyText, 60000, headers);
     const op = parseJsonObj(r.text);
     const opId = jStr(op, 'operation_id');
     if (opId !== '') {

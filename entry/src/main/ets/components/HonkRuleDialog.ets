@@ -6,6 +6,13 @@ import { t } from '../common/I18n';
 
 const POSITIONS: string[] = ['beforeMatched', 'bottom', 'top'];
 
+/** 1.5.28: this dialog floats over the page without a backdrop blur, so
+ * the glass palette's translucent sheet/chip let page text bleed through.
+ * Force full opacity for every surface inside the dialog. */
+function opaque(hex: string): string {
+  return hex.length === 9 ? '#FF' + hex.substring(3) : hex;
+}
+
 /**
  * 1.5.25: web-panel "new rule" dialog, shared by the connections page and
  * the rules page (honk backends only). Basis / outbound (searchable,
@@ -127,7 +134,7 @@ export struct HonkRuleDialog {
       TextInput({ placeholder: t('rule_search_outbound'), text: this.filter })
         .height(40)
         .fontSize(14)
-        .backgroundColor(this.store.palette().chip)
+        .backgroundColor(opaque(this.store.palette().chip))
         .borderRadius(12)
         .onChange((v: string) => {
           this.filter = v;
@@ -157,7 +164,7 @@ export struct HonkRuleDialog {
               .width('100%')
               .padding({ left: 10, right: 10, top: 9, bottom: 9 })
               .borderRadius(10)
-              .backgroundColor(this.outbound === name ? this.store.palette().chip : '#00000000')
+              .backgroundColor(this.outbound === name ? opaque(this.store.palette().chip) : '#00000000')
               .onClick(() => {
                 this.outbound = name;
                 this.pickerOpen = false;
@@ -178,7 +185,7 @@ export struct HonkRuleDialog {
     .width('100%')
     .padding(10)
     .borderRadius(14)
-    .backgroundColor(this.store.palette().chip)
+    .backgroundColor(opaque(this.store.palette().chip))
   }
 
   build() {
@@ -215,7 +222,7 @@ export struct HonkRuleDialog {
             })
               .height(44)
               .fontSize(15)
-              .backgroundColor(this.store.palette().chip)
+              .backgroundColor(opaque(this.store.palette().chip))
               .borderRadius(14)
               .onChange((v: string) => {
                 this.manualValue = v;
@@ -239,7 +246,7 @@ export struct HonkRuleDialog {
               .height(44)
               .padding({ left: 14, right: 12 })
               .borderRadius(14)
-              .backgroundColor(this.store.palette().chip)
+              .backgroundColor(opaque(this.store.palette().chip))
               .onClick(() => {
                 this.pickerOpen = !this.pickerOpen;
               })
@@ -286,7 +293,7 @@ export struct HonkRuleDialog {
             Button(t('cancel'), { type: ButtonType.Capsule })
               .height(42)
               .fontColor(this.store.palette().text)
-              .backgroundColor(this.store.palette().chip)
+              .backgroundColor(opaque(this.store.palette().chip))
               .onClick(() => {
                 this.close();
               })
@@ -308,7 +315,7 @@ export struct HonkRuleDialog {
               .height(42)
               .enabled(this.outbound !== '' && this.condition() !== '' && !this.busy)
               .fontColor(this.store.palette().text)
-              .backgroundColor(this.store.palette().chip)
+              .backgroundColor(opaque(this.store.palette().chip))
               .onClick(() => {
                 this.store.stageRule(this.makeInsert());
                 this.close();
@@ -324,7 +331,7 @@ export struct HonkRuleDialog {
       .constraintSize({ maxHeight: '92%' })
       .align(Alignment.Top)
       .scrollBar(BarState.Off)
-      .backgroundColor(this.store.palette().sheet)
+      .backgroundColor(opaque(this.store.palette().sheet))
       .borderRadius(24)
       .shadow({ radius: 24, color: 'rgba(0,0,0,0.25)', offsetY: 8 })
       .onClick(() => {
