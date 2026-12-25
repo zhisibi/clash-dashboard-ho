@@ -1,6 +1,6 @@
 import { Store } from '../common/Store';
 import { RoutingInsert } from '../common/DaeMode';
-import { RuleBasis } from '../common/HonkRule';
+import { MANUAL_RULE_KINDS, RuleBasis, manualRuleCondition } from '../common/HonkRule';
 import { DropdownChip } from './Widgets';
 import { t } from '../common/I18n';
 
@@ -11,11 +11,15 @@ const POSITIONS: string[] = ['beforeMatched', 'bottom', 'top'];
  * the rules page (honk backends only). Basis / outbound (searchable,
  * grouped built-in vs groups) / insert position / live preview, with
  * Cancel / Apply (write now + reload) / Stage (write together later).
+ * 1.5.26: also opened from the rules-page top-right menu (manual mode) —
+ * the basis value is typed by hand and, with no matched rule, insert
+ * positions are bottom (default) / top only.
  */
 @ComponentV2
 export struct HonkRuleDialog {
   private store: Store = Store.get();
   @Local basisIdx: number = 0;
+  @Local manualValue: string = '';
   @Local outbound: string = '';
   @Local outbounds: string[] = ['direct', 'block'];
   @Local posIdx: number = 0;
@@ -40,15 +44,29 @@ export struct HonkRuleDialog {
     }
   }
 
+  manual(): boolean {
+    return this.store.ruleDialogManual;
+  }
+
   bases(): RuleBasis[] {
     return this.store.ruleDialogBases;
   }
 
   basisLabels(): string[] {
+    if (this.manual()) {
+      return MANUAL_RULE_KINDS.map((k: string) => t('rule_basis_' + k));
+    }
     return this.bases().map((b: RuleBasis) => t('rule_basis_' + b.kind));
   }
 
+  manualKind(): string {
+    return MANUAL_RULE_KINDS[Math.min(this.basisIdx, MANUAL_RULE_KINDS.length - 1)];
+  }
+
   condition(): string {
+    if (this.manual()) {
+      return manualRuleCondition(this.manualKind(), this.manualValue);
+    }
     const bs = this.bases();
     if (bs.length === 0) {
       return '';
@@ -56,16 +74,27 @@ export struct HonkRuleDialog {
     return bs[Math.min(this.basisIdx, bs.length - 1)].condition;
   }
 
+  /** Manual mode has no matched rule: bottom (default) / top only */
+  positions(): string[] {
+    return this.manual() ? ['bottom', 'top'] : POSITIONS;
+  }
+
+  insertPosition(): string {
+    const ps = this.positions();
+    return ps[Math.min(this.posIdx, ps.length - 1)];
+  }
+
   posLabels(): string[] {
-    return [t('rule_pos_before'), t('rule_pos_bottom'), t('rule_pos_top')];
+    return this.positions().map((p: string) =>
+      p === 'beforeMatched' ? t('rule_pos_before') : (p === 'bottom' ? t('rule_pos_bottom') : t('rule_pos_top')));
   }
 
   posHint(): string {
-    if (this.posIdx === 0) {
+    if (this.insertPosition() === 'beforeMatched') {
       const m = this.store.ruleDialogMatched;
       return t('rule_pos_before_hint') + (m !== '' ? ' ' + m : '');
     }
-    if (this.posIdx === 1) {
+    if (this.insertPosition() === 'bottom') {
       return t('rule_pos_bottom_hint') + (this.fallbackLine !== '' ? ' ' + this.fallbackLine : '');
     }
     return t('rule_pos_top_hint') + (this.firstRule !== '' ? ' ' + this.firstRule : '');
@@ -83,7 +112,7 @@ export struct HonkRuleDialog {
     const ins = new RoutingInsert();
     ins.condition = this.condition();
     ins.target = this.outbound;
-    ins.position = POSITIONS[this.posIdx];
+    ins.position = this.insertPosition();
     ins.matched = this.store.ruleDialogMatched;
     return ins;
   }
@@ -178,6 +207,23 @@ export struct HonkRuleDialog {
               this.basisIdx = i;
             }
           })
+          if (this.manual()) {
+            TextInput({
+              placeholder: (this.manualKind() === 'dip' || this.manualKind() === 'sip') ?
+                t('rule_value_ph_ip') : t('rule_value_ph_domain'),
+              text: this.manualValue
+            })
+              .height(44)
+              .fontSize(15)
+              .backgroundColor(this.store.palette().chip)
+              .borderRadius(14)
+              .onChange((v: string) => {
+                this.manualValue = v;
+              })
+            if (this.manualValue.trim() !== '' && this.condition() === '') {
+              Text(t('rule_value_invalid')).fontSize(12).fontColor('#E5484D').width('100%')
+            }
+          }
 
           Row({ space: 10 }) {
             Column({ space: 6 }) {
@@ -228,7 +274,8 @@ export struct HonkRuleDialog {
           }
 
           Text(this.posHint()).fontSize(13).fontColor(this.store.palette().subtle).width('100%')
-          Text(this.condition() + (this.outbound === '' ? '' : ' -> ' + this.outbound))
+          Text((this.condition() === '' ? '-' : this.condition()) +
+            (this.outbound === '' ? '' : ' -> ' + this.outbound))
             .fontSize(14)
             .fontFamily('monospace')
             .fontColor(this.store.palette().primary)
@@ -245,7 +292,7 @@ export struct HonkRuleDialog {
               })
             Button(t('rule_apply'), { type: ButtonType.Capsule })
               .height(42)
-              .enabled(this.outbound !== '' && !this.busy)
+              .enabled(this.outbound !== '' && this.condition() !== '' && !this.busy)
               .fontColor(this.store.palette().onPrimary)
               .backgroundColor(this.store.palette().primary)
               .onClick(() => {
@@ -259,7 +306,7 @@ export struct HonkRuleDialog {
               })
             Button(t('rule_stage'), { type: ButtonType.Capsule })
               .height(42)
-              .enabled(this.outbound !== '' && !this.busy)
+              .enabled(this.outbound !== '' && this.condition() !== '' && !this.busy)
               .fontColor(this.store.palette().text)
               .backgroundColor(this.store.palette().chip)
               .onClick(() => {

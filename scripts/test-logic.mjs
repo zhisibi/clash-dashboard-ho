@@ -125,6 +125,18 @@ eq('rule bases', hrule.ruleBases('a.example.com', '1.2.3.4', '192.168.1.2', 'cur
   ['domain(full: a.example.com)', 'domain(suffix: a.example.com)', 'domain(keyword: example)',
    'dip(1.2.3.4/32)', 'sip(192.168.1.2/32)']);
 eq('rule bases ip host', hrule.ruleBases('1.2.3.4', '1.2.3.4', '', '', '').map(b => b.kind), ['dip']);
+eq('manual full', hrule.manualRuleCondition('domain_full', ' Example.COM '), 'domain(full: example.com)');
+eq('manual suffix strips scheme/path/star', hrule.manualRuleCondition('domain_suffix', 'https://*.example.com/x'), 'domain(suffix: example.com)');
+eq('manual keyword', hrule.manualRuleCondition('domain_keyword', 'example'), 'domain(keyword: example)');
+eq('manual dip bare', hrule.manualRuleCondition('dip', '1.2.3.4'), 'dip(1.2.3.4/32)');
+eq('manual dip cidr', hrule.manualRuleCondition('dip', '1.2.3.0/24'), 'dip(1.2.3.0/24)');
+eq('manual sip v6', hrule.manualRuleCondition('sip', 'fd00::1'), 'sip(fd00::1/128)');
+eq('manual empty', hrule.manualRuleCondition('domain_full', '  '), '');
+eq('manual ip as domain rejected', hrule.manualRuleCondition('domain_full', '1.2.3.4'), '');
+eq('manual domain as ip rejected', hrule.manualRuleCondition('dip', 'example.com'), '');
+eq('manual bad octet rejected', hrule.manualRuleCondition('dip', '1.2.3.999'), '');
+eq('manual bad prefix rejected', hrule.manualRuleCondition('dip', '1.2.3.4/33'), '');
+eq('manual syntax chars rejected', hrule.manualRuleCondition('domain_keyword', 'a(b)'), '');
 eq('dae no routing refused', dae.writeModeTarget('global {\n}\n', 'proxy').ok, false);
 
 // ---- wide layout + shortcuts (1.5.11)

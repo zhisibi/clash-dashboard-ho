@@ -80,6 +80,14 @@ export struct RulesView {
   @Builder
   optionsMenu() {
     Menu() {
+      // 1.5.26: rule writing goes through the honk config API; the Clash
+      // external-controller API has no rule-insert endpoint, so this entry
+      // only exists on honk backends (no fake function on Clash)
+      if (this.store.activeIsHonk()) {
+        MenuItem({ content: t('rule_new') }).onClick(() => {
+          this.store.openRuleDialog([], '', '', true);
+        })
+      }
       MenuItem({ content: t('show_hit_counts') }).selected(this.store.showRuleHits).selectIcon(true).onClick(() => {
         this.store.showRuleHits = !this.store.showRuleHits;
         this.store.savePrefs();

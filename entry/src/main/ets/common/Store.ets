@@ -256,13 +256,17 @@ export class Store {
   ruleDialogBases: RuleBasis[] = [];
   ruleDialogCurrent: string = '';
   ruleDialogMatched: string = '';
+  /** 1.5.26: opened from the rules-page menu — basis value typed by hand,
+   *  no matched rule, so insert positions are bottom/top only */
+  ruleDialogManual: boolean = false;
   /** Rules staged from connections/rules pages; applied together top-right */
   @Trace honkStaged: RoutingInsert[] = [];
 
-  openRuleDialog(bases: RuleBasis[], current: string, matched: string): void {
+  openRuleDialog(bases: RuleBasis[], current: string, matched: string, manual: boolean = false): void {
     this.ruleDialogBases = bases;
     this.ruleDialogCurrent = current;
     this.ruleDialogMatched = matched;
+    this.ruleDialogManual = manual;
     this.ruleDialogGen++;
     this.ruleDialogOpen = true;
   }
