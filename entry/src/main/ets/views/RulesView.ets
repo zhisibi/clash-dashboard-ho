@@ -130,73 +130,85 @@ export struct RulesView {
               Repeat<RuleItem>(this.rulesList())
                 .each((ri: RepeatItem<RuleItem>) => {
                   ListItem() {
-                    Column() {
-                      Row() {
-                        Text((ri.item.index + 1).toString()).fontSize(14).fontColor(this.store.palette().subtle)
-                        Text(ri.item.type + ' :').fontSize(14).fontColor(this.store.palette().subtle).margin({ left: 14 })
-                        Text(ri.item.payload.length > 0 ? ri.item.payload : '-')
-                          .fontSize(16)
-                          .fontColor(this.store.palette().text)
-                          .maxLines(2)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .flexShrink(1)
-                          .margin({ left: 10 })
-                        if ((this.providerCount(ri.item.payload) > 0 ? this.providerCount(ri.item.payload) : ri.item.size) > 0) {
-                          Text('(' + (this.providerCount(ri.item.payload) > 0 ? this.providerCount(ri.item.payload) :
-                          ri.item.size) + ')')
-                            .fontSize(13)
-                            .fontColor(this.store.palette().subtle)
-                            .margin({ left: 6 })
-                        }
-                        if (this.store.activeIsHonk() && ri.item.payload.length > 0) {
-                          Blank()
-                          SymbolGlyph($r('sys.symbol.plus_circle'))
-                            .fontSize(19)
-                            .fontColor([this.store.palette().subtle])
-                            .margin({ left: 6 })
-                            .onClick(() => {
-                              this.store.openRuleDialog(
-                                [new RuleBasis('expr', ri.item.payload)], ri.item.proxy, ri.item.payload);
-                            })
-                        }
-                        if (ri.item.type === 'RuleSet' && this.isProvider(ri.item.payload)) {
-                          if (this.store.updatingRuleProviders.get(ri.item.payload) === true) {
-                            LoadingProgress().width(18).height(18).color(this.store.palette().subtle).margin({ left: 6 })
-                          } else {
-                            SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                              .fontSize(16)
-                              .fontColor([this.store.palette().subtle])
+                    // 1.5.27: ⊕ new-rule entry moved out of the first text row to the
+                    // card's right end, vertically centred, as a 44 vp soft-accent
+                    // round button (same on the connections page) — the old 19 vp
+                    // subtle glyph floated mid-card and was hard to hit
+                    Row() {
+                      Column() {
+                        Row() {
+                          Text((ri.item.index + 1).toString()).fontSize(14).fontColor(this.store.palette().subtle)
+                          Text(ri.item.type + ' :').fontSize(14).fontColor(this.store.palette().subtle).margin({ left: 14 })
+                          Text(ri.item.payload.length > 0 ? ri.item.payload : '-')
+                            .fontSize(16)
+                            .fontColor(this.store.palette().text)
+                            .maxLines(2)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                            .flexShrink(1)
+                            .margin({ left: 10 })
+                          if ((this.providerCount(ri.item.payload) > 0 ? this.providerCount(ri.item.payload) : ri.item.size) > 0) {
+                            Text('(' + (this.providerCount(ri.item.payload) > 0 ? this.providerCount(ri.item.payload) :
+                            ri.item.size) + ')')
+                              .fontSize(13)
+                              .fontColor(this.store.palette().subtle)
                               .margin({ left: 6 })
-                              .onClick(() => {
-                                this.store.updateRuleProvider(ri.item.payload);
-                              })
+                          }
+                          if (ri.item.type === 'RuleSet' && this.isProvider(ri.item.payload)) {
+                            if (this.store.updatingRuleProviders.get(ri.item.payload) === true) {
+                              LoadingProgress().width(18).height(18).color(this.store.palette().subtle).margin({ left: 6 })
+                            } else {
+                              SymbolGlyph($r('sys.symbol.arrow_clockwise'))
+                                .fontSize(16)
+                                .fontColor([this.store.palette().subtle])
+                                .margin({ left: 6 })
+                                .onClick(() => {
+                                  this.store.updateRuleProvider(ri.item.payload);
+                                })
+                            }
                           }
                         }
-                      }
-                      .width('100%')
+                        .width('100%')
 
-                      Row() {
-                        if (this.store.rulesDisableSupported) {
-                          Toggle({ type: ToggleType.Switch, isOn: !ri.item.disabled })
-                            .selectedColor(this.store.palette().accentUi)
-                            .onChange((on: boolean) => {
-                              if (on === ri.item.disabled) {
-                                this.store.toggleRule(ri.item);
-                              }
-                            })
-                            .margin({ right: 10 })
+                        Row() {
+                          if (this.store.rulesDisableSupported) {
+                            Toggle({ type: ToggleType.Switch, isOn: !ri.item.disabled })
+                              .selectedColor(this.store.palette().accentUi)
+                              .onChange((on: boolean) => {
+                                if (on === ri.item.disabled) {
+                                  this.store.toggleRule(ri.item);
+                                }
+                              })
+                              .margin({ right: 10 })
+                          }
+                          ProxyChainChip({ proxy: ri.item.proxy })
+                          if (this.store.showRuleHits && ri.item.hitCount > 0) {
+                            Blank()
+                            Text(t('hits_n', ri.item.hitCount)).maxLines(1).fontSize(12).fontColor(this.store.palette().subtle)
+                          }
                         }
-                        ProxyChainChip({ proxy: ri.item.proxy })
-                        if (this.store.showRuleHits && ri.item.hitCount > 0) {
-                          Blank()
-                          Text(t('hits_n', ri.item.hitCount)).maxLines(1).fontSize(12).fontColor(this.store.palette().subtle)
-                        }
+                        .width('100%')
+                        .margin({ top: 8 })
                       }
-                      .width('100%')
-                      .margin({ top: 8 })
+                      .layoutWeight(1)
+                      .alignItems(HorizontalAlign.Start)
+
+                      if (this.store.activeIsHonk() && ri.item.payload.length > 0) {
+                        RoundIconButton({
+                          pal: this.store.palette(),
+                          icon: $r('sys.symbol.plus_circle'),
+                          soft: true,
+                          label: t('rule_new'),
+                          onTap: () => {
+                            this.store.openRuleDialog(
+                              [new RuleBasis('expr', ri.item.payload)], ri.item.proxy, ri.item.payload);
+                          }
+                        })
+                          .margin({ left: 10 })
+                      }
                     }
                     .width('100%')
-                    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+                    .alignItems(VerticalAlign.Center)
+                    .padding({ left: 16, right: 12, top: 12, bottom: 12 })
                     .borderRadius(18)
                     .attributeModifier(Store.get().glass('row'))
                   }

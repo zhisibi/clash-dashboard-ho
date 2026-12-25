@@ -76,83 +76,97 @@ struct ConnCard {
   }
 
   build() {
-    Column() {
-      Row() {
-        Text(this.conn.meta.displayHost() + ':' + this.conn.meta.destinationPort)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.store.palette().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-        if (this.store.activeIsHonk()) {
-          SymbolGlyph($r('sys.symbol.plus_circle'))
-            .fontSize(19)
-            .fontColor([this.store.palette().subtle])
-            .margin({ right: 10 })
-            .onClick(() => {
-              const c = this.conn;
-              this.store.openRuleDialog(
-                ruleBases(c.meta.host, c.meta.destinationIP, c.meta.sourceIP, c.meta.process,
-                  c.meta.destinationPort),
-                c.chains.length > 0 ? c.chains[0] : '', c.rulePayload);
-            })
-        }
-        if (this.conn.closedAt === 0) {
-          SymbolGlyph($r('sys.symbol.xmark'))
-            .fontSize(18)
-            .fontColor([this.store.palette().subtle])
-            .onClick(() => {
-              this.store.closeConn(this.conn.id);
-            })
-        }
-      }
-      .width('100%')
-
-      Row() {
-        Tag({ pal: this.store.palette(), text: this.conn.meta.type + '|' + this.conn.meta.network.toUpperCase() })
-        Text(this.conn.chains.slice().reverse().join(' → '))
-          .fontSize(13)
-          .fontColor(this.store.palette().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-          .margin({ left: 6 })
-      }
-      .width('100%')
-      .margin({ top: 4 })
-
-      if (!this.compact) {
-        Text((this.conn.rulePayload.length > 0 ? this.conn.rule + ': ' + this.conn.rulePayload : this.conn.rule) +
-          (this.conn.meta.process.length > 0 ? ' · ' + this.conn.meta.process : '') +
-          (this.conn.meta.sourceIP.length > 0 ? ' · ' + this.conn.meta.sourceIP : ''))
-          .fontSize(12)
-          .fontColor(this.store.palette().subtle)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-          .margin({ top: 4 })
+    // 1.5.27: ⊕ new-rule entry moved out of the host row to the card's right
+    // end, vertically centred, as a 44 vp soft-accent round button (same on
+    // the rules page); the close × stays in the host row, card tap / context
+    // menu stay on the outer Row
+    Row() {
+      Column() {
         Row() {
-          Text('↑ ' + fmtBytes(this.conn.upload) +
-            (this.conn.uploadSpeed > 0 ? ' (' + fmtSpeed(this.conn.uploadSpeed) + ')' : ''))
-            .fontSize(12)
-            .fontColor(this.store.palette().upText)
-          Text('↓ ' + fmtBytes(this.conn.download) +
-            (this.conn.downloadSpeed > 0 ? ' (' + fmtSpeed(this.conn.downloadSpeed) + ')' : ''))
-            .fontSize(12)
-            .fontColor(this.store.palette().downText)
-            .margin({ left: 10 })
-          Blank()
-          Text(this.ageText())
-            .fontSize(12)
-            .fontColor(this.store.palette().subtle)
+          Text(this.conn.meta.displayHost() + ':' + this.conn.meta.destinationPort)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.store.palette().text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+          if (this.conn.closedAt === 0) {
+            SymbolGlyph($r('sys.symbol.xmark'))
+              .fontSize(18)
+              .fontColor([this.store.palette().subtle])
+              .margin({ left: 6 })
+              .onClick(() => {
+                this.store.closeConn(this.conn.id);
+              })
+          }
         }
         .width('100%')
-        .margin({ top: 6 })
+
+        Row() {
+          Tag({ pal: this.store.palette(), text: this.conn.meta.type + '|' + this.conn.meta.network.toUpperCase() })
+          Text(this.conn.chains.slice().reverse().join(' → '))
+            .fontSize(13)
+            .fontColor(this.store.palette().text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+            .margin({ left: 6 })
+        }
+        .width('100%')
+        .margin({ top: 4 })
+
+        if (!this.compact) {
+          Text((this.conn.rulePayload.length > 0 ? this.conn.rule + ': ' + this.conn.rulePayload : this.conn.rule) +
+            (this.conn.meta.process.length > 0 ? ' · ' + this.conn.meta.process : '') +
+            (this.conn.meta.sourceIP.length > 0 ? ' · ' + this.conn.meta.sourceIP : ''))
+            .fontSize(12)
+            .fontColor(this.store.palette().subtle)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+            .margin({ top: 4 })
+          Row() {
+            Text('↑ ' + fmtBytes(this.conn.upload) +
+              (this.conn.uploadSpeed > 0 ? ' (' + fmtSpeed(this.conn.uploadSpeed) + ')' : ''))
+              .fontSize(12)
+              .fontColor(this.store.palette().upText)
+            Text('↓ ' + fmtBytes(this.conn.download) +
+              (this.conn.downloadSpeed > 0 ? ' (' + fmtSpeed(this.conn.downloadSpeed) + ')' : ''))
+              .fontSize(12)
+              .fontColor(this.store.palette().downText)
+              .margin({ left: 10 })
+            Blank()
+            Text(this.ageText())
+              .fontSize(12)
+              .fontColor(this.store.palette().subtle)
+          }
+          .width('100%')
+          .margin({ top: 6 })
+        }
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      if (this.store.activeIsHonk()) {
+        RoundIconButton({
+          pal: this.store.palette(),
+          icon: $r('sys.symbol.plus_circle'),
+          soft: true,
+          label: t('rule_new'),
+          onTap: () => {
+            const c = this.conn;
+            this.store.openRuleDialog(
+              ruleBases(c.meta.host, c.meta.destinationIP, c.meta.sourceIP, c.meta.process,
+                c.meta.destinationPort),
+              c.chains.length > 0 ? c.chains[0] : '', c.rulePayload);
+          }
+        })
+          .margin({ left: 10 })
       }
     }
     .width('100%')
-    .padding({ left: 14, right: 14, top: this.compact ? 8 : 12, bottom: this.compact ? 8 : 12 })
+    .alignItems(VerticalAlign.Center)
+    .padding({ left: 14, right: 12, top: this.compact ? 8 : 12, bottom: this.compact ? 8 : 12 })
     .borderRadius(18)
     .attributeModifier(Store.get().glass('row'))
     .onClick(() => {

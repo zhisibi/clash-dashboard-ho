@@ -128,6 +128,14 @@ export struct RoundIconButton {
   @Param dense: boolean = false;
   /** 1.2.6: work in progress (e.g. latency test): the icon gives way to a spinner until it ends */
   @Param busy: boolean = false;
+  /**
+   * 1.5.27: soft-accent style for card-end actions (honk ⊕ new-rule entry):
+   * accentSoft disc + accentUi icon so it reads as a tappable button, not a
+   * faint glyph floating in the text row. Non-dense size stays 44 vp.
+   */
+  @Param soft: boolean = false;
+  /** 1.5.27: accessibility label (empty = none, as before) */
+  @Param label: string = '';
   @Event onTap: () => void = () => {
   };
 
@@ -137,18 +145,20 @@ export struct RoundIconButton {
         LoadingProgress()
           .width(this.dense ? 22 : 26)
           .height(this.dense ? 22 : 26)
-          .color(this.active ? this.pal.onPrimary : this.pal.text)
+          .color(this.active ? this.pal.onPrimary : (this.soft ? this.pal.accentUi : this.pal.text))
       } else {
         SymbolGlyph(this.icon)
-          .fontSize(this.dense ? 17 : 20)
-          .fontColor([this.tint.length > 0 ? this.tint : (this.active ? this.pal.onPrimary : this.pal.text)])
+          .fontSize(this.dense ? 17 : (this.soft ? 22 : 20))
+          .fontColor([this.tint.length > 0 ? this.tint :
+            (this.active ? this.pal.onPrimary : (this.soft ? this.pal.accentUi : this.pal.text))])
       }
     }
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.88 })
     .width(this.dense ? 34 : 44)
     .height(this.dense ? 34 : 44)
     .borderRadius(this.dense ? 17 : 22)
-    .backgroundColor(this.active ? this.pal.primary : this.pal.chip)
+    .backgroundColor(this.active ? this.pal.primary : (this.soft ? this.pal.accentSoft : this.pal.chip))
+    .accessibilityText(this.label)
     .onClick(() => {
       this.onTap();
     })
