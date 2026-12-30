@@ -80,11 +80,11 @@ export class FileUtil {
     if (uris === undefined || uris.length === 0) {
       return '';
     }
-    const f = fileIo.openSync(uris[0], fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
+    const f: fileIo.File = await fileIo.open(uris[0], fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
     try {
-      fileIo.writeSync(f.fd, text);
+      await fileIo.write(f.fd, text);
     } finally {
-      fileIo.closeSync(f);
+      await fileIo.close(f);
     }
     return name;
   }
